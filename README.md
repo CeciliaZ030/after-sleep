@@ -1,16 +1,9 @@
-# After Sleep · Tidelands
+# After Sleep · Phase
 
-Use Node.js 20+ with npm and Python 3.10+ in this folder.
+Open After-Sleep-Phase.html in a WebGL 2 browser. No server or account required. To rebuild with Node 20+ and Python 3.10+, run npm ci then python3 build.py in this directory.
 
-    npm ci
-    python3 build.py
+Walk with WASD, look by dragging or using arrows, sprint with Shift, jump with Space, and interact with E or a tap. Touch players can drag the stick. M opens the map with sound, travel, mouse look and recenter options. R recenters, H toggles the HUD. Audio begins with input.
 
-Open After-Sleep-Tidelands.html locally in a WebGL 2 browser. Everything needed to play is embedded. No server or account is needed.
+Find a coral signal in each of eight landscapes and play the recovered lullaby in the Waiting Room. Follow the pearls on foot, swim, or step up to a curtain of light to cross to the next signal. Blue diamonds are optional keepsakes. Four bridges lead to the Axis, where you can ascend. The world has a finite boundary. Progress lasts for one session.
 
-Walk with WASD and drag to look, or use the arrow keys or Mouse look. Shift runs, Space jumps and deep water switches to swimming. Press E or click to interact. M opens the map and fast travel, R recenters on the current district, H hides the HUD. Touch players can use the stick, drag the view and tap prompts.
-
-Start at the keyboard. Follow the peach road between the eight districts, cross four bridges to the central lighthouse and use the lift there. Recover all eight musical notes and return to Gate 08 to play the lullaby. The cyan diamond keepsakes are optional. Progress lasts for the session. The world has a finite swimming boundary.
-
-## Editing
-
-main.js contains the Three.js scene, procedural terrain, buildings, water shaders, interactions and controls. ui.html supplies the interface and license notices. The eight numbered gzip files contain converted Blender geometry and materials. Corresponding WebP images are the travel thumbnails. To optionally regenerate geometry from the separate original Blender studio files, put the eight named .blend files under Blender/ and run blender -b -P export.py from this folder. Building from the supplied geometry requires no Blender installation.
+main.js includes the procedural geometry, terrain, water, atmospheric effects, movement and synthesizer. ui.html holds the controls and license notices. The numbered images are snapshots for map travel. The previous Tidelands build is preserved under the tidelands-clean tag in the Git bundle.
