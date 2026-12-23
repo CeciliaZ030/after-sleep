@@ -6,7 +6,7 @@ const colours=['felt','string','glass','glass','string','felt','glass','felt']
 const {sin,cos,PI,min,max,hypot}=Math
 const clip=x=>max(0,min(1,x))
 export function createSound(context,random=Math.random){
- let c,now,master,bus,wet,veil,noise,sea,wind,beds,muted=false,depth=0
+ let star=0,c,now,master,bus,wet,veil,noise,sea,wind,beds,muted=false,depth=0
  let px=0,pz=0,rightX=1,rightZ=0,last=-1,played=-1,quiet=0
  let oldX,oldY,oldZ,distance=0,foot=1
  const gain=(v,out)=>{const g=c.createGain();g.gain.value=v;g.connect(out);return g}
@@ -168,7 +168,7 @@ export function createSound(context,random=Math.random){
   oldX=p.x;oldY=p.y;oldZ=p.z
  }
  // Probe the same sea line the player can walk to, including the bays between shores.
- function update(p,yaw,i,inside,awake,height,seaY,at){
+ function update(p,yaw,i,inside,awake,height,seaY,at,night=0){
   if(!c||muted)return
   now=at??c.currentTime
   px=p.x;pz=p.z;rightX=cos(yaw);rightZ=-sin(yaw)
@@ -183,20 +183,25 @@ export function createSound(context,random=Math.random){
   const swell=.5+.5*sin(now*.83+.63*sin(now*.39)),gust=.5+.5*sin(now*.37+sin(now*.19))
   const high=clip((p.y-3)/25),near=1-nearest/40,room=inside&&(i===6||i===1)
   sea.pan.setTargetAtTime(.48*pan(dx,dz),now,.75)
-  sea.level.setTargetAtTime((.299+.18*near)*(.77+.35*swell)*(1-.28*high),now,.38)
-  sea.hz.setTargetAtTime(690+680*swell,now,.45)
+  sea.level.setTargetAtTime((1-.34*night)*(.299+.18*near)*(.77+.35*swell)*(1-.28*high),now,.38)
+  sea.hz.setTargetAtTime((690+680*swell)*(1-.36*night),now,.45)
   wind.pan.setTargetAtTime(-.47*pan(.82,.572),now,1)
-  wind.level.setTargetAtTime((.23+.15*gust)*(room?.48:1)*(1+.63*high),now,.55)
+  wind.level.setTargetAtTime((1-.42*night)*(.23+.15*gust)*(room?.48:1)*(1+.63*high),now,.55)
   wind.hz.setTargetAtTime((inside&&i===1?1500:450)+380*gust,now,.7)
   const submerged=max(depth,clip((seaY-p.y)*2))
   veil.frequency.setTargetAtTime(5200*12**(-submerged),now,.16)
-  wet.gain.setTargetAtTime((room?(i===6?.87:.065):.16)+submerged*.55,now,.32)
+  wet.gain.setTargetAtTime((room?(i===6?.87:.065):.16+.26*night)+submerged*.55,now,.32)
   const a=Math.atan2(px,-pz),radius=clip((hypot(px,pz)-36)/54)
   // Leave the second half of each cycle entirely to weather.
   const gate=clip(min(now%60,29-now%60)/3)*radius
   for(let j=0;j<8;j++){
    const weight=max(0,cos(a-j*PI/4))**12
    beds[j].setTargetAtTime(.082*gate*weight*(.74+.26*sin(now*.52+j)),now,.54)
+  }
+  // At night the air is still enough to hear the stars. One small note at a time, never two the same distance apart.
+  if(night>.6&&now>star){
+   if(star&&now>=quiet){const f=[587.33,783.99,880,987.77,1174.66,1318.51][Math.floor(random()*6)];glass(f,0,.022+.03*random(),4.2,1.4*random()-.7);if(random()<.3)glass(f*1.5,.42,.018,3.6,1.4*random()-.7)}
+   star=now+3.5+7*random()
   }
   const bar=Math.floor((now%60-3)/3.5),slot=Math.floor(now/60)*8+bar
   if(bar>=0&&bar<8&&slot!==played){

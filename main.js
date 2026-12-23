@@ -539,8 +539,8 @@ function drawChart(c,s,large){
  c.beginPath();for(let j=0;j<=240;j++){let a=j*tau/240;c.lineTo(sin(a)*roadR(a),-cos(a)*roadR(a))}c.stroke()
  for(let i=0;i<8;i++){
   let [x,z]=xyz(i,0,0),a=secrets[i].position
-  c.fillStyle=found[i]?'#ffdbaf':'#392957';c.beginPath();c.arc(x,z,large?7.5:4.6,0,tau);c.fill()
-  c.fillStyle=found[i]?'#171635':'white';c.textAlign='center';c.textBaseline='middle';c.font='bold '+(large?9:6)+'px sans-serif';c.fillText(i+1,x,z+.35)
+  c.fillStyle=found[i]?'#ffdbaf':'#233d69';c.beginPath();c.arc(x,z,large?7.5:4.6,0,tau);c.fill()
+  c.fillStyle=found[i]?'#233d69':'white';c.textAlign='center';c.textBaseline='middle';c.font='bold '+(large?9:6)+'px sans-serif';c.fillText(i+1,x,z+.35)
   c.fillStyle=keeps[i]?'#496b88':'#c5ffff';c.beginPath();c.moveTo(a.x,a.z-4);c.lineTo(a.x+3,a.z);c.lineTo(a.x,a.z+4);c.lineTo(a.x-3,a.z);c.fill()
  }
  c.fillStyle='#f6b488';c.beginPath();c.arc(0,0,7,0,tau);c.fill();c.fillStyle='#233d69';c.fillText('9',0,.5)
@@ -578,7 +578,7 @@ function coastUpdate(i,x,z,dt){
  const inside=abs(x)<10&&z<11&&z>-backs[i]
  const surface=swim?'swim':y<SEA||i===5&&y===.04?'water':i===0&&(carrier||abs(x)<15.1&&z<7.2&&z>-32.4)?'keys':
   i%2===0&&abs(x)<2.272&&r>=31.18&&r<=88.62&&y===bridge(r)?'wood':inside||r<31.18||balcony||i===7&&y>0&&z<7&&abs(x)<4?'stone':'sand'
- sound.update(cam.position,yaw,i,inside,life.awake,height,SEA)
+ sound.update(cam.position,yaw,i,inside,life.awake,height,SEA,undefined,U.night.value)
  sound.move(player,surface,jump,airborne&&!jump,jumpHour||carrier&&i!==0)
  water.visible=i===5&&Math.abs(z)<42
  let side=secrets[i]
