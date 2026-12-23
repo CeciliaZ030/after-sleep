@@ -16,7 +16,7 @@ export default function exchange({room,far,parts:{eye,needle,grip,ends,palm,heig
   strand(lines,u=>[eye.x+(end.x-eye.x)*u,eye.y+(end.y-eye.y)*u+sag*(Math.cosh(2*u-1)-Math.cosh(1)),eye.z+(end.z-eye.z)*u],count,.094,{tone:1,phase:i*.17})
   rays.push({i,born:null})
  }
- const silk=threads(far,lines,{pulse:.059}),attrs=silk.geometry.attributes
+ const silk=threads(far,lines,{pulse:.059,live:true}),attrs=silk.geometry.attributes
  silk.visible=false
  const times=new Float32Array(rays.length)
  for(let j=0;j<lines.length;j++)attrs.q.setW(j,0)

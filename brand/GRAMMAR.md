@@ -6,20 +6,24 @@ A visual grammar derived from After Sleep, Phase III. It extends the approved di
 
 Every place holds two hours. One is above you. The other is in every surface. The machine keeps the second sky. The hand is the only thing that can join them.
 
-In the game this is literal. Eight shores are eight hours, from 23:12 to 06:12. Water, pearls, glass and chrome reflect the hour of the opposite shore. When six voices agree in the Choir, or the lullaby is remembered, the reflection shows the true sky for the first time.
+In the game this is literal. Eight shores are eight hours, from 23:12 to 06:12. Water, pearls, glass and chrome reflect the hour of the opposite shore. The world also has two modes. By day the land is engraved, like a banknote or a sea chart. By night the same lines carry light. Nothing is swapped. The person sees one drawing twice.
+
+When six voices agree in the Choir, or the lullaby is remembered, the reflection shows the true sky for the first time.
 
 In the product it is a structure. What you asked for is above the line. What the system will do is below it. A good transaction is the moment both halves match.
 
-## Eight rules
+## Nine rules
 
 1. **One seam.** A composition has one horizon. Two states meet there. If there are two seams, there are two compositions.
 2. **Hard holds soft.** A precise structure carries something soft and alive. Pearl in fine rings. Cloth in a geometric vault. Either one alone is incomplete.
-3. **One thing made of lines.** A line must build the object. It is never added to a surface as decoration. Everything around that object stays quiet, and land gets its shape from light.
-4. **Colour is a place.** Cyan, blush, coral and pearl fill whole scenes. Dark blue is for shade, text and fine edges. It is never the ground of a page or a sky. Neighbours never share a colour: sky, land, water and object each take a different one.
+3. **One thing made of lines.** A line must build the object. On land it is the contour of the ground, so it says how high and how steep. Around a threshold it is a guilloche, the woven ring that protects a banknote. A straight rule is never used to fill a space.
+4. **Colour is a place.** Cyan, blush, coral and pearl fill whole scenes. By day, dark blue is for shade, text and fine edges, and never the ground of a page or a sky. By night it is the ground, and every light in it is warm or cyan. Neighbours never share a colour: sky, land, water and object each take a different one.
 5. **Coral can fill a scene, but only one coral thing can be pressed.** In a product, coral marks the one action. When it is settled, coral becomes pearl.
 6. **Light comes from inside.** Pearl has no mirror and no hard white dots. Milk, sea green, rose, apricot and steel sit in layers without edges, inside a warm rim.
 7. **The machine is slow. The hand is quick.** Response starts at once. Consequence arrives in its own time. Rings in the sand appear only where a person walks.
 8. **A place wakes when a body does something.** It is one thing: climb, step in, hold still, let go, lie down. The answer is slow, it is permanent, and every other place can see it.
+
+9. **One drawing, two lights.** Day and night share every line, shape and position. Day shows a line as ink. Night shows it as light. A daylight picture kept inside glass, a page or a drop stays in daylight, so night always holds some warmth.
 
 Film grain is part of every picture. It is not used in product UI.
 
@@ -57,9 +61,26 @@ Three rules keep the palette clear without making it loud.
 
 - **Objects keep their hue in shade.** Shade gets deeper. It does not turn everything blue or grey.
 - **Distance softens contrast, not colour.** Haze is thin, so a far object is still its own colour.
+- **Night is a colour.** It is cobalt with cyan edges and a warm horizon. It is not the day with the brightness down. Nothing goes to black.
 - **No violet.** Blue and blush meet through pearl. Lilac is what appears when they mix by accident.
 
 The proportion is set by the hour and not by a fixed law. The film measures 44% blue, 52% warm and neutral, 0% dark and 4% coral. Almost all of the blue is mid blue or cyan.
+
+## Day and night
+
+| Part | Day | Night |
+|---|---|---|
+| Ground | Pearl, blush and pale blue bands with engraved contours | Cobalt. The same contours glow, and pulses of light run along them |
+| Water | Depth lines, pale foam | Depth lines in cyan, reflected stars, glitter |
+| Sky | One hour per shore, faint dials | Milky river, star figures, dials, ringed planet, moon |
+| Kept things | Daylight pictures | The same pictures. They become lamps |
+| Threads | Ivory | Ivory, lit |
+
+A product can use the same rule. Light mode draws a boundary as ink. Dark mode draws it as light. The layout does not move.
+
+## Money, drawn by hand
+
+Banknotes, sea charts, star maps and clocks were the first interfaces to value, distance and time. People made them with curves that a machine could repeat and a person could trust. The world borrows from them: guilloche rings, contour lines, graduated dials, tide marks and scales. They stand in for finance, so no coin, chart or ticker is needed.
 
 ## What crosses into product, and what does not
 
@@ -85,9 +106,9 @@ A person can stop at any depth and still be able to act. The coral point stays i
 
 ## Asset guidance
 
-Eight stills are in `stills/` and six loops are in `loops/`. All are rendered by the game, with no outside imagery.
+Pairs of day and night stills are in `stills/day/` and `stills/night/`, from the same cameras. Wide compositions are in `stills/wide/`. Eight earlier stills are in `stills/` and six loops are in `loops/`. All are rendered by the game, with no outside imagery.
 
-- **Stills.** Prefer Director presets 1 to 8, or a frame of The night. Keep the horizon between 38% and 62% of the height. Leave the upper third quiet for type.
+- **Stills.** Prefer Director presets 1 to 8, or a frame of The night. Press P in the game for a clean picture in any of six shapes. Keep the horizon between 38% and 62% of the height. Leave the upper third quiet for type.
 - **Type on image.** PT Serif Italic for a place or a feeling. Geist for an instruction. Geist Mono for an hour, an amount or an index.
 - **Loops.** Three to six seconds. One verb each. The supplied loops run from rest to complete, so fade or hold between repeats.
 - **Cropping.** Crop the giant. Never crop the coral point.
@@ -99,6 +120,8 @@ Eight stills are in `stills/` and six loops are in `loops/`. All are rendered by
 |---|---|
 | `sky.js` | The analytic sky, nine hours, grade inversion `ink(hex)`, and the two-sky blend |
 | `matter.js` | Pearl, chrome, porcelain, coral, dew, thread, silk, lace, doily, water skin and door |
+| `engrave.js` | Contour lines at a steady spacing, hairlines and guilloche, for any smooth field |
+| `heavens.js` | Great dials, ringed planet and star figures |
 | `atelier.js` | The six primitives at human size with their completed states |
 | `places.js` | Eight compositions, one primitive each |
 

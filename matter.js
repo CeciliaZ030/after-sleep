@@ -74,17 +74,22 @@ const threadFrag=`varying float thin,side,u,ph,tone,fade;uniform float pulse,gai
  float a=thin*fade*(1.-smoothstep(.45,1.,s))*gain*(1.+b*3.);
  float r=distance(W,cameraPosition);a*=exp(-pow(r*haze*.8,1.5));gl_FragColor=vec4(c,clamp(a,0.,1.));}`
 // spec: [ax,ay,az, bx,by,bz, width, phase, tone, alpha, u0, u1]
-export function threads(parent,list,{pulse=0,sway=[0,1,1,0],gain=1}={}){
- const g=new T.InstancedBufferGeometry();g.index=threadGeo.index;g.setAttribute('position',threadGeo.attributes.position)
- const n=list.length,a=new Float32Array(n*3),b=new Float32Array(n*3),q=new Float32Array(n*4),u=new Float32Array(n*2)
- list.forEach((s,j)=>{a.set(s.slice(0,3),j*3);b.set(s.slice(3,6),j*3);q.set(s.slice(6,10),j*4);u.set([s[10]??0,s[11]??1],j*2)})
- const set=(k,v,m)=>g.setAttribute(k,new T.InstancedBufferAttribute(v,m));set('a',a,3);set('b',b,3);set('q',q,4);set('u01',u,2)
- g.instanceCount=n
+// live threads change every frame and stay small instances. All others are one plain mesh, which draws several times faster.
+export function threads(parent,list,{pulse=0,sway=[0,1,1,0],gain=1,live=false}={}){
+ const n=list.length,c=live?1:4,g=live?new T.InstancedBufferGeometry():new T.BufferGeometry(),a=new Float32Array(n*3*c),b=new Float32Array(n*3*c),q=new Float32Array(n*4*c),u=new Float32Array(n*2*c);let widest=0
+ list.forEach((s,j)=>{widest=Math.max(widest,s[6]);for(let k=j*c;k<(j+1)*c;k++){a.set(s.slice(0,3),k*3);b.set(s.slice(3,6),k*3);q.set(s.slice(6,10),k*4);u.set([s[10]??0,s[11]??1],k*2)}})
+ if(live){g.index=threadGeo.index;g.setAttribute('position',threadGeo.attributes.position);g.instanceCount=n
+  const set=(k,v,m)=>g.setAttribute(k,new T.InstancedBufferAttribute(v,m));set('a',a,3);set('b',b,3);set('q',q,4);set('u01',u,2)}
+ else{const side=new Int8Array(n*16),idx=new Uint32Array(n*6),half=(v,m)=>new T.Float16BufferAttribute(Uint16Array.from(v,x=>T.DataUtils.toHalfFloat(x)),m)
+  for(let j=0;j<n;j++){side.set([0,-1,0,0, 1,-1,0,0, 1,1,0,0, 0,1,0,0],j*16);const k=j*4;idx.set([k,k+1,k+2,k,k+2,k+3],j*6)}
+  g.setAttribute('position',new T.BufferAttribute(side,4));g.setIndex(new T.BufferAttribute(idx,1))
+  g.setAttribute('a',new T.BufferAttribute(a,3));g.setAttribute('b',new T.BufferAttribute(b,3));g.setAttribute('q',half(q,4));g.setAttribute('u01',half(u,2))}
  const box=new T.Box3();list.forEach(s=>{box.expandByPoint(new V(s[0],s[1],s[2]));box.expandByPoint(new V(s[3],s[4],s[5]))})
  g.boundingSphere=box.getBoundingSphere(new T.Sphere());g.boundingSphere.radius+=sway[0]*2
  const m=paint(threadFrag,{vert:threadVert,transparent:true,depthWrite:false,uniforms:{pulse:{value:pulse},gain:{value:gain},sway:{value:new T.Vector4(...sway)}},side:D})
  m.fragmentShader=m.fragmentShader.replace('varying vec3 W,N,P;','varying vec3 W;')
- const o=new T.Mesh(g,m);o.renderOrder=3;parent.add(o);return o
+ const o=new T.Mesh(g,m);o.renderOrder=3;if(widest<.05)o.layers.set(2) // too fine to see in moving water
+ parent.add(o);return o
 }
 export function strand(out,f,n,w,{tone=.8,alpha=1,phase=0}={}){
  let p=f(0);for(let j=1;j<=n;j++){const r=f(j/n);out.push([...p,...r,w,phase,typeof tone==='function'?tone(j/n):tone,typeof alpha==='function'?alpha(j/n):alpha,(j-1)/n,j/n]);p=r}return out

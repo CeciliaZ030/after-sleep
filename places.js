@@ -80,10 +80,10 @@ function terminal(p){
    float mark=legend(q,floor(ch)),small=legend((q-vec2(-.43,-.43))*3.,id0)*fine;
    vec3 letter=mix(ORBITAL*.48,IVORY*2.6,max(h,max(kept,lit)));
    c=mix(c,mix(letter,shine(mix(CYAN,IVORY,.42+.48*pulse)),night),max(mark,.7*small)*mix(.82,1.,night));
-   if(id0<5.)c=mix(c,cut,.46*guilloche((q-vec2(.405,.405))/.145,8.,id0)*fine);
+   if(id0<5.&&fine>0.)c=mix(c,cut,.46*guilloche((q-vec2(.405,.405))/.145,8.,id0)*fine);
   }else{
    float r=length(q);
-   float socket=guilloche(q/.61,12.,id0);
+   float socket=px<.09?guilloche(q/.61,12.,id0):.12;
    c=mix(c,cut,.74*socket);
    c=mix(c,shine(FOAM)*.78,(1.-smoothstep(.12,.16,r))*.82);
   }

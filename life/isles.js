@@ -36,10 +36,10 @@ export function isles(scene,sea,cam,mirror){
    // Terraces. Each step is a former sea level.
    const land=(x,z,w,h,steps=4,seed=0)=>put(surface((u,v)=>{
     const q=u*tau,p=v*steps,f=min(steps,Math.floor(p)+T.MathUtils.smoothstep(p%1,.62,1))/steps,out=1-.80*f**.8+.05*sin(v*steps*tau)
-    const d=w*out*(1+.13*sin(q*2+seed)+.07*sin(q*3-seed*2+f*2)+.03*sin(q*7+seed));return [x+d*cos(q),-1.6+(h+1.6)*(v+f)*.5,z+d*sin(q)*.8]},56,steps*9),0)
+    const d=w*out*(1+.13*sin(q*2+seed)+.07*sin(q*3-seed*2+f*2)+.03*sin(q*7+seed));return [x+d*cos(q),-1.6+(h+1.6)*(v+f)*.5,z+d*sin(q)*.8]},44,steps*7),0)
    const post=(x,y,z,w,h)=>put(new T.LatheGeometry([[1.7,0],[1.7,.03],[1.15,.05],[1,.10],[.82,.5],[.9,.9],[1.25,.94],[1.5,.97],[1.5,1],[0,1]].map(([a,b])=>new T.Vector2(a*w,b*h)),28).translate(x,y,z))
    const pearl=(x,y,z,s)=>put(new T.SphereGeometry(s,24,16).translate(x,y,z),3)
-   const hoop=(x,y,z,s,w,from=0,to=tau,d=1)=>put(surface((u,v)=>{const q=mix(from,to,u),b=v*tau;return [x+(s+w*cos(b))*cos(q),y+(s+w*cos(b))*sin(q),z+w*1.7*d*sin(b)]},72,10))
+   const hoop=(x,y,z,s,w,from=0,to=tau,d=1)=>put(surface((u,v)=>{const q=mix(from,to,u),b=v*tau;return [x+(s+w*cos(b))*cos(q),y+(s+w*cos(b))*sin(q),z+w*1.7*d*sin(b)]},64,7))
    const mix=T.MathUtils.lerp
    if(k===0){ // A moon gate. Its inner ring holds the day.
     land(0,0,12,5,4,j);const y=11.6;hoop(0,y,0,7.4,.52);hoop(0,y,0,6.3,.16)
@@ -62,7 +62,7 @@ export function isles(scene,sea,cam,mirror){
     for(let q=0;q<26;q++){const e=q*2.4,b=5.4*sqrt((q+.5)/26),l=5+4.5*sin(q*1.7)**2;line(u=>[b*cos(e)*(1-.35*u)+.5*sin(e+u*6),y-3.4-(1-b/6)*4-u*l*.8,b*.8*sin(e)*(1-.35*u)],10,.05,{tone:q%5?.8:.95,alpha:.95});if(q%4===0)pearl(b*cos(e)*.65+.5*sin(e+6),y-3.4-(1-b/6)*4-l*.8,b*.52*sin(e),.26)}
    }else{ // A pavilion of ribs. Someone has left a light on.
     land(0,0,11,5,5,j);for(let q=0;q<16;q++){const e=q*tau/16;line(u=>{const b=u*PI/2;return [6*cos(b)**.7*cos(e+u*.9),4.4+11*sin(b),6*cos(b)**.7*sin(e+u*.9)]},22,.09);line(u=>{const b=u*PI/2;return [6*cos(b)**.7*cos(e-u*.9),4.4+11*sin(b),6*cos(b)**.7*sin(e-u*.9)]},22,.09)}
-    for(const h of [0,.3,.6]){const b=h*PI/2,d=6*cos(b)**.7;put(new T.TorusGeometry(d,.14,8,56).rotateX(PI/2).translate(0,4.4+11*sin(b),0))}
+    for(const h of [0,.3,.6]){const b=h*PI/2,d=6*cos(b)**.7;put(new T.TorusGeometry(d,.14,6,48).rotateX(PI/2).translate(0,4.4+11*sin(b),0))}
     pearl(0,7.2,0,2);pearl(0,16.4,0,.7)
    }
    // The land goes on under the water and comes up again, smaller.

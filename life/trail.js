@@ -4,7 +4,7 @@ import {U} from '../sky.js'
 import {threads} from '../matter.js'
 const {sin,cos,hypot,min,max}=Math
 export function trail({scene,player}){
- const N=260,S=2,step=.34,mesh=threads(scene,Array.from({length:N*S},(_,j)=>[0,-99,0,0,-99,0,.026,(j%N)/N,.9,0,0,1]),{pulse:.22}),g=mesh.geometry.attributes
+ const N=260,S=2,step=.34,mesh=threads(scene,Array.from({length:N*S},(_,j)=>[0,-99,0,0,-99,0,.026,(j%N)/N,.9,0,0,1]),{pulse:.22,live:true}),g=mesh.geometry.attributes
  for(const k of ['a','b','q'])g[k].setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false
  const last=new T.Vector3(),tip=Array.from({length:S},()=>[0,0,0]),born=new Float32Array(N).fill(-1e3);let head=0,walked=0,fresh=true
  return {reset(){fresh=true;born.fill(-1e3)},
