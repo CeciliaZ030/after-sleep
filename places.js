@@ -338,6 +338,7 @@ function cathedral(p,motions){
  float twist=ply.x*ply.y,stitch=smoothstep(.22,.82,twist);
  float near=1.-smoothstep(.004,.016,w);
  c*=1.+near*(twist*.32-.11);a*=1.-near*(1.-stitch)*.52;
+ a*=smoothstep(.19,.79,distance(cameraPosition,W));
  c+=bright*mix(CREAM,IVORY,bright)*1.65;a*=1.+bright;if(a<.012)`)
  // Shell marquetry. Each bay answers the note underfoot.
  const pave=new T.Mesh(new T.PlaneGeometry(15,27.2),paint(ENGRAVE+`
