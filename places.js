@@ -122,7 +122,7 @@ function archive(p){
  return {reader,inside,release,gate,picture,script}
 }
 // 03 · ORBIT. An instrument wide enough to hold an evening. Outside it is already morning.
-function observatory(p){
+function observatory(p,motions,{height}){
  const dial=new T.Group();p.add(dial);dial.position.set(0,22.25,-32);dial.rotation.x=-.29
  const engraved=paint(`uniform float shadow;
  void main(){
@@ -136,7 +136,11 @@ function observatory(p){
   float dotMark=length(vec2((r-1.89)*.92,u*.317));
   tick=max(tick,major*(1.-smoothstep(.066,.066+fwidth(r),dotMark)));
   float s=abs(sin((a-shadow)*.5))*37.;
-  c=mix(c,COBALT,tick*(1.-smoothstep(.23,.94,w))*.92);
+  float fillet=abs(r-2.22-.14*cos(a*36.));
+  float cut=max(1.-smoothstep(.014,.014+fwidth(r),fillet),1.-smoothstep(.012,.012+fwidth(r),abs(r-2.53)));
+  tick=max(cut*.72,tick*(1.-smoothstep(.23,.94,w)));
+  c=mix(c,shine(mix(ORBITAL*.8,FOAM*.45,.45+.25*n.y+.18*sin(a*2.))),night);
+  c=mix(c,mix(COBALT,shine(IVORY*1.25),night),tick*.95);
   c=mix(c,ORBITAL,.62*exp(-s*2.)+.36*exp(-s*26.));
   c=mix(c,other(reflect(-v,n),2.),.07+.55*pow(1.-abs(dot(v,n)),3.));
   gl_FragColor=vec4(air(c,W),1.);
@@ -156,13 +160,17 @@ function observatory(p){
   c=mix(c,CREAM,smoothstep(3.,8.,b));
   float alpha=exp(-b*mix(1.35,.31,cover));
   c=mix(c,mix(ORBITAL,FOAM,smoothstep(-5.,9.,P.y+.6*P.x)),1.-smoothstep(4.76*cover,5.*cover+.001,r));
-  c+=IVORY*cover*.35*exp(-sq((r-5.)*2.));
+  float stream=noise(vec3(cos(a)*48.,sin(a)*48.,q*.28-t*.12));
+  float edge=exp(-abs(r-5.)*4.);
+  c=mix(c,COBALT*.38+CYAN*.17*pow(min(1.,r*.2),6.),night*cover*(1.-smoothstep(4.7,5.,r)));
+  c+=IVORY*cover*(edge*2.+stream*stream*exp(-q*.54)*step(5.,r));
+  alpha+=cover*.45*stream*exp(-q*.32)*step(5.,r);
   c=mix(c,BLUSH,.32*cover*exp(-sq((b-3.8)*1.6)));
   c.g*=1.+.65*alpha*(1.-alpha);
-  gl_FragColor=vec4(c,alpha*(1.-smoothstep(13.,16.,r)));
+  gl_FragColor=vec4(c,min(alpha,1.)*(1.-smoothstep(13.,16.,r)));
  }`,{transparent:true,depthWrite:false,uniforms:{cover:{value:0}}}))
  dial.add(sun);sun.position.z=.2
- return {dial,moon,sun,engraved}
+ return {dial,moon,sun,engraved,height}
 }
 // 04 · PEARL. One drop is about to fall. The whole morning is inside it, upside down.
 function garden(p,motions,{height}){
@@ -343,10 +351,7 @@ function cathedral(p,motions){
 // 08 · HORIZON. A pearl rises half out of the sea, and the sea completes it. It is an eye, opening. The door is its pupil.
 function waiting(p){
  const path=j=>[j<13?0:sin((j-12)*.12)*5,max(0,j-12)*.58,6-j*2.34]
- boxes(p,19,porcelain,(o,j)=>{const [x,y,z]=path(j);o.position.set(x,y-.11,z);o.scale.set(7,.2,2.06)})
- const rail=[],beadsAt=[]
- for(const d of [-1,1])for(let k=0;k<4;k++){const a=path(k*4),b=path(k*4+4),A=[a[0]+d*3.4,a[1]+1.25,a[2]],B=[b[0]+d*3.4,b[1]+1.25,b[2]];rail.push([A[0],A[1],A[2],A[0],a[1],A[2],.035,0,.9,1]);const f=u=>[mix(A[0],B[0],u),mix(A[1],B[1],u)-1.9*u*(1-u),mix(A[2],B[2],u)];strand(rail,f,14,.022,{tone:.9});beadsAt.push([...A,.15]);for(let q=1;q<14;q++)beadsAt.push([...f(q/14),.04])}
- threads(p,rail);beads(p,beadsAt.length,j=>beadsAt[j])
+ const deck=boxes(p,19,porcelain,(o,j)=>{const [x,y,z]=path(j);o.position.set(x,y-.11,z);o.scale.set(7,.2,2.06)})
  const iris=pearl(p,3.3,-2.25,-68,25)
  const lid=pearl(p,3.3,-2.25,-43,10);lid.scale.y=7.4
  const light=pearl(p,0,-2,0,.17,coral)
@@ -358,7 +363,7 @@ function waiting(p){
  const gate=new T.Group();gate.position.set(3.3,5.82,-36);p.add(gate)
  door(gate,new T.CircleGeometry(3.05,96),0,{bend:.9,up:.16});const frame=new T.Mesh(band(3.22,.3,.5,160),nacre);frame.rotation.x=pi/2;gate.add(frame)
  const halo=[];for(let k=0;k<9;k++)strand(halo,ring(0,0,-.2-k*.12,3.6+k*.14),110,.016,{tone:.95,alpha:.9-k*.08});threads(gate,halo)
- return {iris,lid,light}
+ return {iris,lid,light,path,deck}
 }
 export const build=[terminal,archive,observatory,garden,exchange,pool,cathedral,waiting]
 export {silk,lace,doily,door,threads,strand,ring,surface,nacre,chrome,porcelain,ink,coral,dew,skin,paint,sphere,small,rng,ss,mix}
