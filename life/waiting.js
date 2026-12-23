@@ -1,7 +1,9 @@
 import * as T from 'three'
+import {makeEye} from './eye.js'
 import {ss} from '../places.js'
 const {sin,abs,min,max,sqrt}=Math
-export default function waiting({room,far,parts:{iris,lid,light},player,carry,wake,awake,touch,sound}){
+export default function waiting({room,far,parts:{iris,lid,light,path,deck},player,carry,wake,awake,touch,sound}){
+ const lashes=makeEye(room,iris,lid,path,deck)
  const eye=new T.Vector3(),frame=new T.Quaternion(),axis=eye.clone(),body={eye,frame}
  let rest=0,rising=false,lying=false,dawn=0,base=0,lift=0,now=0
  function ground(x,z){
@@ -37,6 +39,7 @@ export default function waiting({room,far,parts:{iris,lid,light},player,carry,wa
    const parent=awake[7]?far:room
    if(iris.parent!==parent)parent.add(iris)
    if(lying&&!rising)lift=min(9,lift+(dt??10))
+   lashes.scale.y=1+.22*ss(0,1,dawn)+.045*ss(0,1,rest)
    iris.position.y=-2.25+30*ss(0,1,dawn)+(lying?3.2*ss(1.9,9,lift)*ss(0,1,rest):0)+.36*sin(t*.4)
    light.visible=me.here&&me.z<5&&me.z>-29&&abs(me.x)<8
    const centre=5*sin(max(0,(6-me.z)/2.34-12)*.12)

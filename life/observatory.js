@@ -1,7 +1,9 @@
 import * as T from 'three'
+import {astrolabe} from './astrolabe.js'
 import {ss} from '../places.js'
 const {sin,cos,PI,abs,hypot,min}=Math
-export default function observatory({room,far,parts:{dial,moon,sun,engraved},player,carry,wake,awake,touch,sound}){
+export default function observatory({room,far,parts:{dial,moon,sun,engraved,height},player,carry,wake,awake,touch,sound}){
+ const rete=astrolabe(room,dial,height)
  const eclipse=new T.Group();eclipse.position.copy(dial.position);eclipse.quaternion.copy(dial.quaternion);far.add(eclipse)
  const eye=new T.Vector3(),start=eye.clone(),land=eye.clone(),hand=eye.clone()
  const axis=new T.Vector3(1,0,0).applyQuaternion(room.quaternion),frame=new T.Quaternion(),flat=frame.clone(),from=frame.clone()
@@ -56,6 +58,7 @@ export default function observatory({room,far,parts:{dial,moon,sun,engraved},pla
  return {
   prompts:()=>!riding&&abs(phase)<.07?board:none,
   tick(t,dt,me){
+   rete.rotation.z=t*.013
    if(riding&&player.distanceToSquared(eye)>.001)riding=false
    if(!riding){
     const near=me.here&&hypot(me.x,me.z+18)<10
