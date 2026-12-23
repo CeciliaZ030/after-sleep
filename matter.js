@@ -104,7 +104,7 @@ export function silk(parent,geo,{phase=0,move='float a=s.x*7.+t*.4+phase;p.z+=.5
  const o=new T.Mesh(geo,paint(`uniform float alpha,warmth;varying vec2 s;void main(){vec3 n=normalize(cross(dFdx(W),dFdy(W))),v=normalize(cameraPosition-W);n*=sign(dot(n,v));
  float z=clamp(dot(n,v),0.,1.),g=1.-z;vec3 through=here(-v,3.5),r=other(reflect(-v,n),3.);
  float weft=.5+.5*sin(s.y*900.),fold=smoothstep(.15,.95,z);
- vec3 c=mix(through*1.05,mix(ORBITAL,BLUSH,warmth),.42)*mix(.62,1.12,fold);
+ vec3 c=mix(through*1.05,mix(CYAN,mix(BLUSH,PEARL,.3)*1.05,warmth),.62+.2*warmth)*mix(.62,1.12,fold);
  c=mix(c,r,.16+.38*sq(g));c+=IVORY*pow(max(dot(reflect(-v,n),normalize(as+vec3(0.,.8,0.))),0.),14.)*.34;
  float hem=smoothstep(.972,.985,max(abs(s.y-.5),0.)*2.);c=mix(c,IVORY,hem*.8);
  float a=alpha*(.42+.58*pow(g,1.3))+hem*.35+.03*weft;c=mix(c,CORAL*1.1,reach(W,4.)*.45);

@@ -15,7 +15,7 @@ In the product it is a structure. What you asked for is above the line. What the
 1. **One seam.** A composition has one horizon. Two states meet there. If there are two seams, there are two compositions.
 2. **Hard holds soft.** A precise structure carries something soft and alive. Pearl in fine rings. Cloth in a geometric vault. Either one alone is incomplete.
 3. **One thing made of lines.** A line must build the object. It is never added to a surface as decoration. Everything around that object stays quiet, and land gets its shape from light.
-4. **Colour is a place.** Cyan, blush, coral and pearl fill whole scenes. Dark blue is for shade, text and fine edges. It is never the ground of a page or a sky.
+4. **Colour is a place.** Cyan, blush, coral and pearl fill whole scenes. Dark blue is for shade, text and fine edges. It is never the ground of a page or a sky. Neighbours never share a colour: sky, land, water and object each take a different one.
 5. **Coral can fill a scene, but only one coral thing can be pressed.** In a product, coral marks the one action. When it is settled, coral becomes pearl.
 6. **Light comes from inside.** Pearl has no mirror and no hard white dots. Milk, sea green, rose, apricot and steel sit in layers without edges, inside a warm rim.
 7. **The machine is slow. The hand is quick.** Response starts at once. Consequence arrives in its own time. Rings in the sand appear only where a person walks.
@@ -52,7 +52,13 @@ Light persists and darkness never smears. A moving highlight leaves a short phos
 
 Tokens are in `tokens.json`. Names are roles before they are hexes. The film grade is inverted for each colour, so a hex named in the source is the hex on the screen.
 
-The proportion is set by the hour and not by a fixed law. The film measures 38% blue, 60% warm and neutral, 0% dark and 2% coral. Almost all of the blue is mid blue or cyan.
+Three rules keep the palette clear without making it loud.
+
+- **Objects keep their hue in shade.** Shade gets deeper. It does not turn everything blue or grey.
+- **Distance softens contrast, not colour.** Haze is thin, so a far object is still its own colour.
+- **No violet.** Blue and blush meet through pearl. Lilac is what appears when they mix by accident.
+
+The proportion is set by the hour and not by a fixed law. The film measures 44% blue, 52% warm and neutral, 0% dark and 4% coral. Almost all of the blue is mid blue or cyan.
 
 ## What crosses into product, and what does not
 

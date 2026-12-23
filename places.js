@@ -36,8 +36,12 @@ function terminal(p){
   }
  }
  const mat=paint(`uniform sampler2D glyphs;varying vec3 O;varying float ch;void main(){vec3 v=normalize(cameraPosition-W),n=normalize(N);float z=clamp(dot(n,v),0.,1.),f=pow(1.-z,3.);
- float ao=mix(.16,1.,smoothstep(-.52,.42,P.y));vec3 c=light(n)*1.08*ao;c=mix(c,c*mix(CYAN,ORBITAL,.45)*1.25,step(12.5,mod(floor(ch)*7.+3.,16.))*.8);c=mix(c,other(reflect(-v,n),1.6),(.07+.6*f)*ao);
- float d=distance(O.xz,hand.xz)+max(0.,O.y-hand.y-3.);float h=exp(-d*d/11.);
+ float ao=mix(mix(.16,.82,smoothstep(1.2,6.,O.y)),1.,smoothstep(-.52,.42,P.y));float d=distance(O.xz,hand.xz)+max(0.,O.y-hand.y-3.);float h=exp(-d*d/11.);
+ vec3 sh=light(n);float lum=dot(sh,vec3(.3,.5,.2)),id0=mod(floor(ch)*7.+3.,16.),up=smoothstep(1.5,27.,O.y+1.5*sin(id0*2.4));
+ // The wave has a body colour. Pearl at the shore, cyan as it rises, orbital at the crest, a few blush keys all the way up.
+ vec3 key=mix(PEARL,CYAN,smoothstep(.0,.38,up));key=mix(key,mix(ORBITAL,CYAN,.5)*1.2,smoothstep(.45,1.,up));key=mix(key,CYAN,step(12.5,id0)*(1.-up)*.9*(1.-smoothstep(.02,.4,h)));key=mix(key,mix(BLUSH,CORAL,.35)*(1.+.45*up),step(id0,1.5)*.9);
+ vec3 c=(mix(vec3(lum),sh,.22*(1.-up))+.14*mix(vec3(1.),CYAN*1.6,.7)*(1.-smoothstep(.15,.8,lum)))*mix(key,key*CYAN*1.9,.6*(1.-up)*(1.-smoothstep(.2,.75,lum))*step(1.5,id0))*mix(1.25,1.75,up)*ao;c=mix(c,other(reflect(-v,n),1.6),(.07+.6*f)*ao);
+ 
  c=mix(c,CORAL*vec3(1.35,.95,.78)*(1.25-.25*smoothstep(-.5,.5,P.y)),h*.95);c+=vec3(1.7,.32,.13)*h*(1.-smoothstep(-.52,.05,P.y));
  if(P.y>.5){vec2 q=P.xz*vec2(1.,1.);float id=floor(ch);vec2 g=vec2(mod(id,4.),floor(id/4.));vec2 u=clamp(q/1.02+.5,0.02,.98);float a=texture2D(glyphs,(vec2(g.x+u.x,3.-g.y+1.-u.y))/4.).r;c=mix(c,mix(ORBITAL*.8,IVORY*3.2,h),a*mix(.72,1.,h));}
  c+=IVORY*pow(max(dot(reflect(-v,n),normalize(as+vec3(0.,.35,0.))),0.),50.)*.5;
@@ -58,7 +62,7 @@ function archive(p,motions){
  const n=26,g=surface((u,v)=>[u*20,v*(19+2.6*sin(u*2.2+.4)),0],26,10),a=new T.Object3D(),book=new T.Group();p.add(book);book.position.set(4.6,-.9,-25)
  const mat=paint(`varying vec2 s;varying float id;float box2(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
  void main(){vec3 n=normalize(cross(dFdx(W),dFdy(W))),v=normalize(cameraPosition-W);n*=sign(dot(n,v));float z=clamp(dot(n,v),0.,1.);
- vec3 amb=here(vec3(n.x,.5,n.z),5.);vec3 paper=PEARL*(.2+amb*.7+.16*z)*mix(.55,1.,s.x);
+ vec3 amb=here(vec3(n.x,.5,n.z),5.);vec3 paper=PEARL*(.24+mix(vec3(dot(amb,vec3(.3,.5,.2))),amb,.35)*.8+.16*z)*mix(.55,1.,s.x);
  vec2 q=s;float row=floor(q.y*3.),y=fract(q.y*3.);vec2 e=vec2((q.x-.53)*20./6.4,y-.5);float d=box2(vec2((q.x-.53)*20.,(y-.5)*6.6),vec2(8.4,2.86),.5);
  float az=id*.105+row*.05;vec3 dir=normalize(vec3((q.x-.5)*1.7,y*.86+.015,-1.));float C=cos(az),S=sin(az);dir.xz=vec2(C*dir.x-S*dir.z,S*dir.x+C*dir.z);
  vec3 pic=otherSharp(dir)*1.04;float soft=1.-smoothstep(-.02,.05,d);vec3 c=mix(paper,pic,soft);

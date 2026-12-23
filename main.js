@@ -39,8 +39,8 @@ const mix=(a,b,t)=>a+(b-a)*t
 const SEA=-2.25,extent=152,N=400,step=extent*2/N,road=R-11,sz=N+1
 const terrain=new T.PlaneGeometry(304,304,N,N);terrain.rotateX(-pi/2)
 const attr=terrain.attributes.position,heights=new Float32Array(sz*sz),rgb=new Float32Array(3*sz*sz),depths=new Uint8Array(sz*sz),paths=new Float32Array(sz*sz)
-const biomes=[0x7d93b0,0x5478a8,0xe9ddd0,0xa8705f,0x5a769f,0xe6d8c8,0x4a70a4,0xe0bba9].map(x=>new T.Color(x))
-const sand=new T.Color(0xc9c4bd),trail=new T.Color(0xf4e3d9),cliff=new T.Color(0x54688c)
+const biomes=[0xe6a897,0xe6b7ae,0xe9a08d,0x82b5d1,0xeaa090,0xf4e3d9,0xe6b7ae,0xe8a593].map(x=>new T.Color(x))
+const sand=new T.Color(0xf4e3d9),trail=new T.Color(0xf4e3d9),cliff=new T.Color(0xd9806c)
 const backs=[8,22,6,13,6,18,19,9.3]
 function noise(x,y){
  let a=floor(x),b=floor(y),u=smooth(0,1,x-a),v=smooth(0,1,y-b)
@@ -100,7 +100,8 @@ function coast(g,m){
 // The coast is one soft body. Lines belong to the person walking on it.
 coast(terrain,paint(`uniform vec2 centres[8];float focus(vec2 p){float d=99.;for(int i=0;i<8;i++)d=min(d,distance(p,centres[i]));return d;}
 varying vec3 tint;void main(){vec3 v=normalize(cameraPosition-W),n=normalize(N);float dist=length(cameraPosition-W);
- vec3 amb=light(normalize(n*vec3(1.5,1.,1.5)));vec3 c=mix(tint,PEARL*.75,.22)*(amb*1.28+.09*mix(BLUSH,CYAN,.4));
+ vec3 amb=light(normalize(n*vec3(1.5,1.,1.5)));amb=mix(vec3(dot(amb,vec3(.3,.5,.2))),amb,.4);amb+=.16*(1.-smoothstep(.1,.8,amb.g)); // blue shade on warm sand would be mauve
+ vec3 c=mix(tint,PEARL*.75,.08)*(amb*1.28+.09*mix(BLUSH,CYAN,.4));
  // Sand is one soft body. Wide drifts of blush and pearl, no engraving.
  float drift=noise(vec3(W.xz*.055,W.y*.22+3.)),fine=noise(vec3(W.xz*.21,W.y*.5+9.));
  c=mix(c,c*mix(vec3(.90,.97,1.07),vec3(1.12,1.0,.93),smoothstep(.25,.75,drift+.18*(fine-.5))),.75);
@@ -246,7 +247,7 @@ void main(){
  vec2 uv=clamp(ref.xy/ref.w+vec2(dot(g,vec2(viewMatrix[0].x,viewMatrix[2].x))*.072,g.y*.071+g.x*.04)+vec2(0.,(P.y+2.25)*.023),.006,.994);
  vec3 reflected=vec3(0.);float wsum=0.;for(int j=-2;j<=2;j++)for(int i=-1;i<=1;i++){float q=exp(-float(i*i)*.6-float(j*j)*.35);reflected+=q*min(texture2D(tDiffuse,clamp(uv+vec2(float(i)*.0040,float(j)*.0062),.004,.996)).rgb,vec3(6.));wsum+=q;}reflected/=wsum;
  vec3 deep=other(vec3(eye.x,-.5,eye.z),4.);
- vec3 body=mix(mix(CYAN,ORBITAL,.5)*.7,mix(deep*.7,COBALT*.6,.5),1.-exp(-.62*dep));body+=CYAN*.16*(wind+d.y+P.y+2.19)*exp(-.25*dep);
+ vec3 body=mix(mix(CYAN,ORBITAL,.35)*.95,mix(deep*.7,ORBITAL*.85,.6),1.-exp(-.62*dep));body+=CYAN*.16*(wind+d.y+P.y+2.19)*exp(-.25*dep);
  vec3 col=mix(body,reflected,clamp(f*.9+.12,0.,1.));
  // Light gathers under the other hour's sun. Every spark is one cell of water at one angle.
  vec3 sun=normalize(bs+vec3(0.,.06,0.));float lane=pow(max(dot(normalize(vec3(dir.x,0.,dir.z)),normalize(vec3(sun.x,0.,sun.z))),0.),26.);
@@ -289,7 +290,7 @@ void main(){vec3 c=texture2D(tex,u).rgb;float z=texture2D(depth,u).r;if(bad(c))c
  // Light leaves slowly. Darkness never smears.
  if(keep>.001){vec3 o=texture2D(prev,u).rgb;if(!bad(o))c=max(c,mix(c,o,keep));}
  gl_FragColor=vec4(c,1.);}`)
-const exposure={value:1},film={value:.05},halation={value:.48},seam={value:new T.Vector3(1,.5,.5)}
+const exposure={value:1},film={value:.05},halation={value:.36},seam={value:new T.Vector3(1,.5,.5)}
 const fx=screen({tint:{value:new V(1,1,1)},exposure,film,halation,seam,blurred:{value:bloomB.texture},held:{value:held.texture},tex:{value:null},px:{value:new T.Vector2()},t:time},TONES+`varying vec2 u;uniform sampler2D tex,blurred,held;uniform vec3 tint,seam;uniform float exposure,film,halation;uniform vec2 px;uniform float t;
 float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 frame(vec2 u){vec2 e=(u-.5)*.0005;vec3 c=vec3(texture2D(tex,u+e).r,texture2D(tex,u).g,texture2D(tex,u-e).b),b=texture2D(blurred,u).rgb;
@@ -301,6 +302,8 @@ void main(){vec3 c;
   else{float f=sign(s);vec2 q=vec2(u.x,clamp(y+f*(abs(s)-gap*(.62+.38*exp(-k*5.))),.002,.998));c=texture2D(held,q).rgb;}
   float line=exp(-abs(k)*(190.-90.*e));c+=mix(CORAL*2.4,PEARL*2.,smoothstep(.05,.6,e))*line*(1.-smoothstep(.55,1.,e))+CORAL*.35*exp(-abs(k)*22.)*(1.-smoothstep(.2,.9,e));
  }else c=frame(u);
+ // Blue and blush meet through pearl. No brand colour has green as its lowest channel, so violet is always an accident of mixing.
+ c.g+=.8*max(min(c.r*1.14,c.b)-c.g,0.);
  c*=tint*exposure;
  c=(c*(1.89*c+.205))/(c*(1.87*c+.765)+.275);c=pow(max(c,vec3(0.)),vec3(.4545));
  float d=length(u-.5);c*=1.-.2*d*d*d*2.;c=c*vec3(${GAIN})+vec3(${LIFT});
@@ -561,7 +564,7 @@ function grade(){
  cam.fov=+$('lens').value;$('deg').textContent=cam.fov+'°';cam.updateProjectionMatrix()
  let n=$('light').selectedIndex
  fx.uniforms.tint.value.set(...[[1,1,1],[1.15,1.02,.85],[.59,.78,1.11],[1.28,.78,.73]][n])
- U.haze.value=+$('fog').value*.35;exposure.value=2**+$('ev').value;film.value=+$('grain').value;halation.value=+$('glow').value;persist.value=calm.matches?0:+$('trail').value
+ U.haze.value=+$('fog').value*.2;exposure.value=2**+$('ev').value;film.value=+$('grain').value;halation.value=+$('glow').value;persist.value=calm.matches?0:+$('trail').value
  pick.a=+$('above').value;pick.b=+$('below').value;jumpHour=true
 }
 for(const s of ['above','below']){$(s).add(new Option(s==='above'?'The hour here':'The opposite shore',-1));HOURS.forEach((h,j)=>$(s).add(new Option(h.clock+' · '+(names[j]||'The Atelier'),j)))}

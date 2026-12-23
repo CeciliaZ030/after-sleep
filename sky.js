@@ -13,22 +13,22 @@ export function ink(hex,gain=1){
 const glsl=hex=>{let v=ink(hex);return `vec3(${v.toArray().map(x=>x.toFixed(5)).join(',')})`}
 export const TONES=`
 float sq(float x){return x*x;}
-const vec3 PEARL=${glsl(0xf4e3d9)},IVORY=${glsl(0xf6eadf)},BLUSH=${glsl(0xebc0af)},CORAL=${glsl(0xe87868)},
- MILK=${glsl(0xf8f4ec)},FOAM=${glsl(0xd2e6df)},ROSE=${glsl(0xe0c6c4)},APRICOT=${glsl(0xe39f80)},STEEL=${glsl(0x93a2ba)},CREAM=${glsl(0xf5d8b6)},
- CYAN=${glsl(0x94b8cb)},ORBITAL=${glsl(0x416ca3)},COBALT=${glsl(0x233d69)},NIGHT=${glsl(0x1c171d)};
+const vec3 PEARL=${glsl(0xf4e3d9)},IVORY=${glsl(0xf6eadf)},BLUSH=${glsl(0xe6b7ae)},CORAL=${glsl(0xe87868)},
+ MILK=${glsl(0xf8f4ec)},FOAM=${glsl(0xd2e6df)},ROSE=${glsl(0xe0c6c4)},APRICOT=${glsl(0xe39f80)},STEEL=${glsl(0x86abc8)},CREAM=${glsl(0xf5d8b6)},
+ CYAN=${glsl(0x82b5d1)},ORBITAL=${glsl(0x416ca3)},COBALT=${glsl(0x233d69)},NIGHT=${glsl(0x1c171d)};
 `
 // zenith, upper air, low air, horizon light, below · lit cloud · sun azimuth and height from the shore · stars, cloud, horizon falloff, sun
 const H=(clock,c,lit,sun,k)=>({clock,c:c.map(x=>ink(x)),lit:ink(lit),sun,k})
 export const HOURS=[
- H('23:12',[0x5a7fb4,0x8fb4cf,0xdfc9c6,0xf0ab93,0x5a88b8],0xf8e2d2,[-.42,.05],[.10,.42,8,.6]),
- H('00:12',[0x41659f,0x6a98c4,0xaed0dd,0xf3ddcb,0x4678ae],0xc3dae2,[.5,.03],[.55,.2,20,.3]),
- H('01:12',[0xa9c0cc,0xd3d9d6,0xf3e7dc,0xf8dccb,0xa3bcc6],0xfffaf1,[.7,.3],[0,.5,7,.6]),
- H('02:12',[0xd98a7a,0xe5a08f,0xeebcab,0xf7dfcd,0x8aa3c2],0xf8e0cf,[-.3,.05],[.12,.35,9,.6]),
- H('03:12',[0x44689f,0x5f8cbb,0x9dc0d3,0xf0b8a2,0x44709f],0xb4ccda,[.36,.03],[.5,.22,22,.3]),
- H('04:12',[0x5b8dbd,0x86b3d0,0xbfdce2,0xf6eadf,0x5a93bd],0xfff6e8,[-.75,.42],[0,1,9,.7]),
- H('05:12',[0x5380b3,0x82b0cd,0xbbd6de,0xf5e4d2,0x5786b2],0xd3e2e6,[.12,.03],[.18,.24,26,.45]),
- H('06:12',[0x5d8cbd,0x94bdd2,0xe6cfc4,0xf4bfa6,0x6a98b8],0xfbe2cf,[-.215,.135],[0,.66,8,.9]),
- H('00:00',[0x4c74aa,0x7ba6c9,0xc6d5d8,0xf3c6b0,0x4c7cae],0xf3e0d2,[0,.05],[.35,.36,11,.5]),
+ H('23:12',[0x4f7fbc,0x82b5d1,0xebc4ba,0xf09a80,0x4a80b8],0xf8e2d2,[-.42,.05],[.10,.42,8,.6]),
+ H('00:12',[0x3a66a4,0x5f97cb,0x9fcfe2,0xf6d9c2,0x3f78b2],0xc3dae2,[.5,.03],[.55,.2,20,.3]),
+ H('01:12',[0x82b5d1,0xb6d7e2,0xf4e3d9,0xf6c6b0,0x7fb0cc],0xfffaf1,[.7,.3],[0,.5,7,.6]),
+ H('02:12',[0xe0806f,0xea9b88,0xf0b9a6,0xf9dcc8,0x6f9ccb],0xf8e0cf,[-.3,.05],[.12,.35,9,.6]),
+ H('03:12',[0x3c67a3,0x5590c8,0x8cc2dc,0xf3a890,0x3f70a8],0xb4ccda,[.36,.03],[.5,.22,22,.3]),
+ H('04:12',[0x4a8ac8,0x78b5dc,0xb2dcea,0xf6e6d6,0x4a92c6],0xfff6e8,[-.75,.42],[0,1,9,.7]),
+ H('05:12',[0x4a80bd,0x78b2d8,0xb0d8e6,0xf7dcc6,0x4c86bc],0xd3e2e6,[.12,.03],[.18,.24,26,.45]),
+ H('06:12',[0x5590c8,0x88bfdc,0xecc5b8,0xf5a98c,0x5f9ac4],0xfbe2cf,[-.215,.135],[0,.66,8,.9]),
+ H('00:00',[0x4176b4,0x6ca6d4,0xb8d8e2,0xf5b8a0,0x4280ba],0xf3e0d2,[.62,.07],[.35,.36,11,.45]),
 ]
 export const time={value:0}
 const five=()=>Array.from({length:5},()=>new V())
@@ -73,7 +73,7 @@ vec3 skyAt(vec3 d,vec3 h[5],vec3 lit,vec3 s,vec4 k,float t){
    q*=l;c.g*=1.+.7*q*(1.-q)*clamp((lit.r-lit.g)/max(lit.r,.01),0.,1.);}
   float cirrus=fbm(vec3(d.x*3.+d.z,y*26.+d.x*3.,d.z*3.)+4.);c=mix(c,mix(h[2],lit,.45),smoothstep(.5,.78,cirrus)*.3*exp(-abs(y-.13)*8.));
  }
- c+=lit*k.w*(pow(max(dot(d,s),0.),1400.)*5.+pow(max(dot(d,s),0.),90.)*.10);
+ c+=lit*k.w*(pow(max(dot(d,s),0.),1400.)*3.4+pow(max(dot(d,s),0.),90.)*.10);
  c=mix(c,h[4],smoothstep(.0,-.26,y));
  return c;
 }
@@ -88,7 +88,9 @@ vec2 equi(vec3 d){return vec2(atan(d.x,-d.z)*.1591549+.5,asin(clamp(d.y,-1.,1.))
 vec3 here(vec3 d,float l){return texture2DLodEXT(hereMap,equi(d),l).rgb;}
 vec3 other(vec3 d,float l){return texture2DLodEXT(otherMap,equi(d),l).rgb;}
 vec3 otherSharp(vec3 d){return other(d,0.)+stars(d,bk.x,t);}
-vec3 air(vec3 c,vec3 w){vec3 d=w-cameraPosition;float r=length(d);d/=r;float down=smoothstep(.02,.45,-d.y);d.y=max(d.y,.035);return mix(c,mix(here(d,1.5),here(vec3(d.x,-.4,d.z),3.),down),1.-exp(-pow(r*haze,1.35)));}
+// Surfaces keep their own hue. Distance takes contrast from them, never colour.
+vec3 vivid(vec3 c,float k){float l=dot(c,vec3(.25,.6,.15));return max(mix(vec3(l),c,k),0.);}
+vec3 air(vec3 c,vec3 w){c=vivid(c,1.28);vec3 d=w-cameraPosition;float r=length(d);d/=r;float down=smoothstep(.02,.45,-d.y);d.y=max(d.y,.035);return mix(c,mix(here(d,1.5),here(vec3(d.x,-.4,d.z),3.),down),1.-exp(-pow(r*haze,1.35)));}
 // Two temperatures. Shade is orbital blue, light is pearl. The hour only decides how much of each.
 vec3 light(vec3 n){vec3 a=here(vec3(0.,.8,-.2),7.),b=here(normalize(vec3(as.x,.14,as.z)),5.);float day=dot(a,vec3(.3,.45,.25)),low=dot(b,vec3(.3,.45,.25));
  vec3 s=normalize(vec3(as.x,0.,as.z)),L=normalize(s*.55+vec3(-s.z,0.,s.x)*-.45+vec3(0.,.75,0.));float k=smoothstep(-.35,.95,dot(n,L));
@@ -149,7 +151,7 @@ export function hourAt(x,z,dt,agree=0,pick={a:-1,b:-1}){
  const ease=dt===null?1:1-Math.exp(-dt*1.7)
  for(let [p,s] of [['a',blend(w,a)],['b',blend(o,a)]]){
   // Water cools what it keeps.
-  if(p==='b')s.h.forEach(c=>c.multiply(new V(.76+.24*state.agree,1,1.18-.18*state.agree)))
+  if(p==='b')s.h.forEach(c=>c.multiply(new V(.9+.1*state.agree,1,1.04-.04*state.agree)))
   U[p+'h'].value.forEach((c,j)=>{moved+=c.distanceTo(s.h[j])*ease;c.lerp(s.h[j],ease)})
   U[p+'l'].value.lerp(s.l,ease);U[p+'s'].value.lerp(s.s,ease).normalize();U[p+'k'].value.lerp(s.k,ease)
  }
