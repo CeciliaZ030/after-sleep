@@ -4,6 +4,7 @@ import {time,U,dome,bake,hourAt,underOther,HOURS,COMMON,TONES,LIFT,GAIN} from '.
 import {build,door,threads,strand,ring,pearl,beads,boxes,nacre,porcelain,chrome,coral,paint} from './places.js'
 import {buildAtelier,formNames} from './atelier.js'
 import {buildUnder} from './life/under.js'
+import {createSound,notes} from './sound.js'
 import {buildLives} from './life/index.js'
 const $=s=>document.getElementById(s), pi=Math.PI, tau=2*pi, V=T.Vector3, R=108, arc=pi/4
 const names=['The Terminal','The Archive','The Observatory','The Garden','The Exchange','The Pool','The Cathedral','The Waiting Room']
@@ -176,6 +177,7 @@ for(let i=0;i<8;i++){
 }
 // One thing at a time may carry the body. It returns the eye, and the frame the eye stands in.
 let carrier=null,offer=null
+const sound=createSound(),{audio,note}=sound
 const under=buildUnder({rooms,terrain,player,change:crossSea})
 function crossSea(down){
  const pool=under.fromPool
@@ -189,9 +191,9 @@ function crossSea(down){
  if(pool){
   const [x,z]=xyz(5,0,9);player.set(x,0,z);yaw=-5*arc;pitch=.21
  }
- player.y=height(player.x,player.z)*.46+2.24
+ player.y=height(player.x,player.z)*.46+2.24;sound.under(1)
 }
-const life=buildLives({under,rooms,scene,parts,player,touch:p=>touch(p),say:(s,ms)=>toast(s,ms),sound:{note:(...a)=>note(...a)},carry:c=>{carrier=c;jump=velocity=0}})
+const life=buildLives({under,rooms,scene,parts,player,touch:p=>touch(p),say:(s,ms)=>toast(s,ms),sound,carry:c=>{carrier=c;jump=velocity=0}})
 let lastVoice=-1
 function sing(){
  canticle.visible=tuned.every(Boolean)
@@ -343,33 +345,15 @@ let opening=0
 const horizonY=()=>clamp(.5-.5*Math.tan(cam.rotation.x)/Math.tan(cam.fov*pi/360),.12,.88)
 function part(){
  if(!clock||exporting)return
- hold();seam.value.x=0;opening=.0001
+ sound.turn();hold();seam.value.x=0;opening=.0001
 }
 function hold(){quad.material=copy;copy.uniforms.tex.value=was.texture;ren.setRenderTarget(held);ren.render(post,flat);ren.setRenderTarget(null);seam.value.set(1,horizonY(),.5);fresh=true}
 const copy=screen({tex:{value:null}},'varying vec2 u;uniform sampler2D tex;void main(){gl_FragColor=vec4(texture2D(tex,u).rgb,1.);}')
 let fresh=true
-let yaw=0,pitch=0,current=0,steps=0,clock=0,drag=null,locked=false,finished=false,last=0,zone=-1,prompt=false,keys={},stick=[0,0],timer,ctx,master,muted=false
-const notes=[392,493.88,587.33,659.25,587.33,493.88,440,392],found=Array(8).fill(false)
-function audio(){if(!window.AudioContext||muted)return;if(!ctx){ctx=new AudioContext();master=ctx.createGain();master.gain.value=.37;master.connect(ctx.destination)}ctx.resume()}
-let voices=[]
-function score(dt){
- if(!ctx||muted)return
- if(!voices.length){
-  for(let j=0;j<8;j++){
-   let gain=ctx.createGain();gain.gain.value=0;gain.connect(master);voices.push(gain)
-   for(let k of [.25,.5,.501,1.5]){
-    let osc=ctx.createOscillator(),g=ctx.createGain();osc.frequency.value=notes[j]*k
-    osc.type=k===.25?'triangle':'sine';g.gain.value=k>1?.016:.058
-    osc.connect(g);g.connect(gain);osc.start()
-   }
-  }
- }
- voices.forEach((g,j)=>{let a=Math.atan2(player.x,-player.z)-j*arc
- g.gain.setTargetAtTime((under.value?.13:1)*Math.pow(max(0,cos(a)),8)*(.58+.31*sin(clock*.44+j)),ctx.currentTime,1.38)})
-}
+let yaw=0,pitch=0,current=0,steps=0,clock=0,drag=null,locked=false,finished=false,last=0,zone=-1,prompt=false,keys={},stick=[0,0],timer,muted=false
+const found=Array(8).fill(false)
 addEventListener('pointerdown',audio)
 addEventListener('keydown',audio)
-function note(f,offset=0,vol=.31,len=3.8){if(!ctx||muted)return;for(let [mult,g] of [[.5,.22],[1,1],[2,.24],[3.003,.072]]){let osc=ctx.createOscillator(),amp=ctx.createGain(),t=ctx.currentTime+offset;osc.frequency.value=f*mult;amp.gain.setValueAtTime(.0001,t);amp.gain.exponentialRampToValueAtTime(vol*g,t+.025);amp.gain.exponentialRampToValueAtTime(.0001,t+len);osc.connect(amp);amp.connect(master);osc.start(t);osc.stop(t+len+.1)}}
 function toast(msg,duration=4800){clearTimeout(timer);$('toast').textContent=msg;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,duration)}
 function refresh(){
  $('total').textContent=found.filter(Boolean).length+' / 8';$('collected').textContent=$('total').textContent+' notes'
@@ -390,7 +374,7 @@ function station(i){
 }
 function resetKeys(){keys={};stick=[0,0];$('knob').style.transform='';drag=null}
 function warp(i){
- optics.value.set(0,0);under.reset();$('compass').style.visibility='';carrier=null;part();near=-1;studio=false;passage=-1;balcony=false;lift=false;jump=0;velocity=0;swim=false;sideQuest=false;prompt=false;
+ sound.under(0); optics.value.set(0,0);under.reset();$('compass').style.visibility='';carrier=null;part();near=-1;studio=false;passage=-1;balcony=false;lift=false;jump=0;velocity=0;swim=false;sideQuest=false;prompt=false;
  const [x,z]=xyz(i,0,8.55);player.set(x,2.24,z);yaw=-i*arc;pitch=pitches[i];resetKeys();station(i);jumpHour=true;$('toast').hidden=true;clearTimeout(timer)
 }
 function advance(){
@@ -418,9 +402,9 @@ function closeMap(){$('atlas').close();resetKeys()}
 function map(){if(finished||direct)return;if(under.value){warp(current);update(0)}document.body.classList.remove('hide');if($('atlas').open){closeMap();return}resetKeys();unlock();chart();$('atlas').showModal()}
 $('map').onclick=map;$('close').onclick=closeMap;$('act').onclick=advance
 $('home').onclick=()=>{closeMap();studio?atelier():warp(current)}
-$('again').onclick=()=>{finished=home=false;$('end').close();if(ctx){master.gain.value=0;ctx.close();voices=[];ctx=master=null}tuned.fill(false);found.fill(false);keeps.fill(false);life.reset();atelier()}
+$('again').onclick=()=>{finished=home=false;$('end').close();sound.close();tuned.fill(false);found.fill(false);keeps.fill(false);life.reset();atelier()}
 $('stay').onclick=()=>{finished=false;$('end').close()}
-$('sound').onclick=()=>{muted=!muted;if(master)master.gain.value=muted?0:.37;$('sound').textContent=muted?'Sound off':'Sound on';if(!muted){audio();note(392,0,.12)}}
+$('sound').onclick=()=>{muted=!muted;sound.mute(muted);$('sound').textContent=muted?'Sound off':'Sound on';if(!muted)note(392,0,.12)}
 $('lock').onclick=()=>{closeMap();if(locked)unlock();else try{$('view').requestPointerLock()?.catch(()=>toast('Drag the view to look around.'))}catch{toast('Drag the view to look around.')}}
 document.addEventListener('pointerlockchange',()=>{locked=!!document.pointerLockElement;$('lock').textContent=locked?'Esc · Release':'Mouse look';resetKeys()})
 addEventListener('blur',resetKeys)
@@ -505,10 +489,16 @@ function coastUpdate(i,x,z,dt){
  lift=r<6
  if(balcony)y=19.14
  swim=y<SEA-1.18
+ const airborne=jump>0
  velocity-=17.8*dt;jump=max(0,jump+velocity*dt);if(!jump)velocity=0
  let floatY=SEA+1.04+.152*sin(clock*1.83+player.x*.41+player.z*.22)
  if(!carrier)player.y+=(max(2.24+y,floatY)-player.y)*(1-Math.exp(-dt*13))
  cam.position.copy(player);cam.position.y+=jump
+ const inside=abs(x)<10&&z<11&&z>-backs[i]
+ const surface=swim?'swim':y<SEA||i===5&&y===.04?'water':i===0&&(carrier||abs(x)<15.1&&z<7.2&&z>-32.4)?'keys':
+  i%2===0&&abs(x)<2.272&&r>=31.18&&r<=88.62&&y===bridge(r)?'wood':inside||r<31.18||balcony||i===7&&y>0&&z<7&&abs(x)<4?'stone':'sand'
+ sound.update(cam.position,yaw,i,inside,life.awake,height,SEA)
+ sound.move(player,surface,jump,airborne&&!jump,jumpHour||carrier&&i!==0)
  water.visible=i===5&&Math.abs(z)<42
  let side=secrets[i]
  sideQuest=side.position.distanceTo(player)<3.09
@@ -522,7 +512,7 @@ function coastUpdate(i,x,z,dt){
  hand.set(player.x,player.y-2.24+jump+.35,player.z)
  if(!jump&&!swim&&stepLast.distanceTo(hand)>1.5){const q=hand.clone().sub(stepLast);q.y=0;q.setLength(q.length()<4?2.6:0).add(hand);stepLast.copy(hand);steps6[stepAt++%6].set(q.x,underfoot(q.x,q.z)+.03,q.z,clock)}
  hourAt(player.x,player.z,jumpHour?null:dt,agreed(),pick,life.lives[7].dawn);
- motions.forEach(f=>f(clock,jumpHour?null:dt));life.tick(clock,jumpHour?null:dt,i,player.y-2.24+jump);jumpHour=false;score(dt)
+ motions.forEach(f=>f(clock,jumpHour?null:dt));life.tick(clock,jumpHour?null:dt,i,player.y-2.24+jump);jumpHour=false
 }
 
 const down=k=>keys[k]?1:0
@@ -546,7 +536,7 @@ function update(dt){
   player.y+=(height(player.x,player.z)*.46+2.24-player.y)*(1-Math.exp(-dt*9))
   cam.position.copy(player);cam.position.y+=jump;cam.rotation.set(pitch,yaw,0,'YXZ')
   hand.copy(player);hand.y-=1.8
-  hourAt(player.x,player.z,jumpHour?null:dt,0,pick,0,true);jumpHour=false;score(dt)
+  hourAt(player.x,player.z,jumpHour?null:dt,0,pick,0,true);jumpHour=false
   offer=under.prompt(x,z);prompt=!!offer;$('act').hidden=!prompt
   if(prompt)$('verb').textContent=offer.verb
   if($('title').textContent!=='The Other Side'){$('title').textContent='The Other Side';announce()}
