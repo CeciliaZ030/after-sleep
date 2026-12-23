@@ -64,7 +64,9 @@ function terminal(p){
  float wall=1.-smoothstep(.38,.525,P.y),foot=1.-smoothstep(-.52,.38,P.y);
  vec3 blue=mix(COBALT*.38,ORBITAL*.54,.18+.46*ao+.22*f+.14*sin(id0*3.));
  blue+=CYAN*(.035+.08*pulse)*ao+lamp*(.036+.15*pulse)*wall+lamp*(.14+.52*pulse)*foot;
- blue=mix(blue,mix(FOAM*.32,CORAL*.82,smoothstep(.12,.84,touch)),smoothstep(.0,.48,touch)) + PEARL*.32*front;
+ blue=mix(blue,mix(ORBITAL*.6,CORAL*.82,smoothstep(.12,.84,touch)),smoothstep(.0,.48,touch)) + PEARL*.32*front;
+ // A few keys are lamps of their own. Someone is still typing.
+ {float who=hash(floor(O.xz*3.1+O.y));vec3 own=who>.982?mix(CORAL,BLUSH,.25)*.8:who>.945?PEARL*.62:vec3(0.);blue=mix(blue,own*(.62+.3*ao+.12*sin(t*.7+who*400.)),step(.945,who)*(1.-touch));}
  c=mix(c,shine(blue),night);
  vec2 q=P.xz;
  float px=length(fwidth(q)),fine=1.-smoothstep(.012,.065,px);

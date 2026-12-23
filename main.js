@@ -134,7 +134,7 @@ varying vec3 tint;varying float way;void main(){vec3 v=normalize(cameraPosition-
   c*=mix(vec3(1.),mix(SHELL(h),SHELL(h2),e),.85*smoothstep(9.,17.,place)*smoothstep(1.6,2.6,way)*bank);
   c+=c*.16*exp(-sq((q-.5)*9.))*smoothstep(9.,17.,place)*bank*(1.-night);}
  float shade=clamp(1.15-lum*.95,0.,1.),quiet=smoothstep(.34,.62,noise(vec3(W.xz*.036,31.))+.45*shade);
- float road=smoothstep(1.5,2.4,way),cut=isolines(f,.05,mix(17.,9.,shade),shade*mix(.8,.1,night))*bank*road*mix(.28,1.,quiet);
+ float road=smoothstep(1.5,2.4,way),cut=isolines(f,.05,mix(17.,9.,shade),shade*mix(.8,.1,night))*bank*road*mix(.28,1.,max(quiet,.8*smoothstep(17.,12.,place)));
  // A medallion lies under every threshold and every keepsake.
  float turn8=floor(atan(W.x,-W.z)/.7853982+.5)*.7853982;vec2 lp=vec2(cos(turn8)*W.x+sin(turn8)*W.z,108.-sin(turn8)*W.x+cos(turn8)*W.z);
  vec2 seal=vec2(abs(lp.x)-20.,lp.y+.48)/6.2,rose=vec2(lp.x,lp.y+26.)/8.;

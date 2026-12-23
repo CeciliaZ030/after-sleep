@@ -22,9 +22,9 @@ function enamel(body,veil=false){
  void main(){
   vec3 n=normalize(N),v=normalize(cameraPosition-W);if(dot(v,n)<0.)n=-n;
   float opacity=1.,dist=distance(cameraPosition,W);
-  vec3 dye=mix(CYAN,mix(APRICOT,CORAL,.5),warmth);
-  vec3 c=light(n)*.58+mix(dye,IVORY,.34)*(.16+.27*max(n.y,0.));
-  vec3 vein=mix(mix(ORBITAL,CORAL,warmth)*.63,shine(mix(FOAM,CREAM,warmth))*.69,night);
+  vec3 dye=mix(mix(CYAN,PEARL,smoothstep(.12,.5,warmth)),mix(BLUSH,CORAL,.55),smoothstep(.5,.92,warmth));
+  vec3 L=light(n);float lum=dot(L,vec3(.3,.5,.2));vec3 c=mix(mix(mix(ORBITAL,CYAN,.55),dye,.25),mix(dye,IVORY,.35)*1.15,smoothstep(.18,.8,lum))*(.62+.5*lum);c=mix(c,shine(mix(ORBITAL,CYAN,.3))*(.10+.5*lum),night*.75);
+  vec3 vein=mix(mix(ORBITAL,CORAL,warmth)*.63,shine(mix(FOAM,mix(PEARL,BLUSH,.35),warmth))*.8,night);
   ${body}
   float fade=${visibility};
   ${veil?'opacity*=fade;if(opacity<.012)discard;':stipple}
@@ -37,15 +37,15 @@ const fan=enamel(`
  for(int j=0;j<4;j++){
   float f=float(j),m=3.*exp2(f),a=.09+.21*f;
   float branch=abs(fract(x*m)-.5)-.25*smoothstep(a,a+.24,y);
-  veins=max(veins,hair(branch,.85-.23*f)*smoothstep(a-.08,a,y)*(1.-smoothstep(a+.23,a+.29,y)));
+  veins=max(veins,hair(branch,.55-.16*f)*smoothstep(a-.08,a,y)*(1.-smoothstep(a+.23,a+.29,y)));
  }
  float scallop=y-.936+.036*cos(st.x*24.*3.14159)+.025*sin(19.*x+warmth*10.);
  float hem=max(hair(scallop,.7),hair(scallop+.046,.2));
  float net=hexnet(vec2(x*(y+.17)*58.,y*40.),.058)*(1.-smoothstep(.012,.036,fwidth(x)+fwidth(y)));
  float stem=hair(x-.5,.8)*(1.-smoothstep(.06,.32,y));
  float rib=max(stem,max(veins,hem));
- opacity=(.19+.45*net+.8*rib+.24*smoothstep(.7,1.,y))*(1.-smoothstep(-.005,.005,scallop));
- c=mix(dye*.92+light(n)*.18,vein,rib*.82);c+=shine(CREAM)*night*.13*net;
+ opacity=(.26+.5*net+.8*rib+.24*smoothstep(.7,1.,y))*(1.-smoothstep(-.005,.005,scallop));
+ c=mix(dye*.92+light(n)*.18,vein,rib*.82);c=mix(c,shine(mix(CYAN,dye,.4))*(.22+.3*y),night*(1.-rib)*.8);c+=shine(FOAM)*night*.2*net;
 `,true)
 const shell=enamel(`
  float a=st.x+.013*cos(st.y*6.283),r=isolines(a,.009,6.,.12);
@@ -122,10 +122,10 @@ export function meadow({scene,cam,xyz,height,walk,sea}){
     if(!clear(u,v,type===4?.53:1.75*size))continue
     const [x,z]=xyz(i,u,v),y=height(x,z),yaw=theta+rand()*1.7-.85
     if(type===4){
-     for(let l=0;l<7;l++){
+     for(let l=0;l<11;l++){
       const q=rand()*tau,h=(1.34+rand()*2.2)*size,s=.27+rand()*1.34
-      const stem=t=>[x+size*(s*cos(q)*t*t+.26*(sin(t*4+q)-sin(q))*t),y-.14+t*h,z+size*s*sin(q)*t*t]
-      strand(lines,stem,7,.025*size,{tone:l%3?.91:2})
+      const stem=t=>[x+size*(s*cos(q)*t*t+.5*(sin(t*3+q)-sin(q))*t),y-.14+t*h,z+size*s*sin(q)*t*t]
+      strand(lines,stem,7,.013*size,{tone:l%6?.91:2})
       bud(...stem(1),(.045+.062*rand())*size,0,warm)
      }
     }else{
