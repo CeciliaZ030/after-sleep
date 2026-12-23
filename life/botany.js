@@ -75,7 +75,7 @@ export function plant(room,soil,growth){
   }
   for(let i=0;i<n;i++){
    const edge=point(i,1)
-   lines.push([x,y,z,...edge,.009,0,.8,.82])
+   let prev=[x,y,z]
    if(i%6===2||i===0||i===12){
     const X=x+Math.sign(edge[0]-x)*(1.26+.2*sin(tau*i/n))*r,Z=z+.21*(X-x)
     const top=stem(X,Z,edge[1]-soil(X,Z)+.28,0)
@@ -83,7 +83,8 @@ export function plant(room,soil,growth){
    }
    for(let j=1;j<=14;j++){
     const k=j===14?1:(j+i/n)/14,A=point(i,k),B=point(i+1,j===14?1:k+1/(14*n))
-    strand(lines,u=>A.map((v,l)=>v+(B[l]-v)*u-(l===1?.018:0)*sin(PI*u)),3,j===14?.014:.006,{alpha:.81})
+    lines.push([...prev,...A,.009,0,.8,.82]);prev=A
+    strand(lines,u=>A.map((v,l)=>v+(B[l]-v)*u-(l===1?.018:0)*sin(PI*u)),2,j===14?.014:.006,{alpha:.81})
     if(rand()<.15)dew.push([...A,.013+.029*rand()])
    }
   }
@@ -99,9 +100,15 @@ export function plant(room,soil,growth){
  m.vertexShader='uniform vec3 hand;\n'+m.vertexShader.replace('void main()',nod+'void main()').replace('vec4 ea=', 'A=nod(A);B=nod(B);vec4 ea=')
  m.fragmentShader=m.fragmentShader.replace('reach(W,5.)','reach(W,1.9)').replace('c*=.55','c=mix(c,mix(CYAN*1.8,IVORY,tone),night);c*=.55')
  const pearl=new T.ShaderMaterial({uniforms:orient.uniforms,vertexShader:'uniform vec3 hand;uniform float t;\n'+orient.vertexShader.replace('void main()',nod+'void main()').replace('W=w.xyz;','w.xyz=nod(w.xyz);W=w.xyz;'),fragmentShader:orient.fragmentShader})
- const tips=new T.InstancedMesh(new T.SphereGeometry(1,6,4),pearl,dew.length)
- dew.forEach(([x,y,z,s],i)=>{o.rotation.y=0;o.position.set(x,y,z);o.scale.setScalar(s);o.updateMatrix();tips.setMatrixAt(i,o.matrix)})
- room.add(tips)
+ // Reserve rounded silhouettes for the larger lamps. Both sizes have smooth radial normals.
+ for(const detail of [0,1]){
+  const batch=dew.filter(d=>+(d[3]>.068)===detail)
+  const shell=new T.IcosahedronGeometry(1,detail)
+  shell.setAttribute('normal',shell.attributes.position)
+  const tips=new T.InstancedMesh(shell,pearl,batch.length)
+  batch.forEach(([x,y,z,s],i)=>{o.rotation.y=0;o.position.set(x,y,z);o.scale.setScalar(s);o.updateMatrix();tips.setMatrixAt(i,o.matrix)})
+  room.add(tips)
+ }
  const blade=surface((u,v)=>[u*2-1,v,0],2,6)
  const grass=new T.InstancedMesh(blade,paint(ENGRAVE+`void main(){
   float x=abs(P.x),v=P.y;
