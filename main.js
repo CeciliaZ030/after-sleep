@@ -155,7 +155,7 @@ function activate(){
 
 for(let i=0;i<8;i++){
  let p=new T.Group();scene.add(p);rooms.push(p);let [x,z]=xyz(i,0,0);p.position.set(x,0,z);p.rotation.y=-i*arc;p.updateMatrixWorld()
- parts[i]=build[i](p,motions,{player})
+ parts[i]=build[i](p,motions,{player,height})
  // One coral point per place. It is where the hand goes.
  let q=new T.Group();p.add(q);q.position.set(...pos[i]);beacons.push(q)
  pearl(q,0,0,0,.15,coral);{const l=[];strand(l,ring(0,0,0,.37),60,.012,{tone:1});threads(q,l)}glow(q,0,0,0,1.5,0xe87868,.55)
@@ -311,7 +311,8 @@ void main(){vec3 c=texture2D(tex,u).rgb;float z=texture2D(depth,u).r;if(bad(c))c
  if(keep>.001){vec3 o=texture2D(prev,u).rgb;if(!bad(o))c=max(c,mix(c,o,keep));}
  gl_FragColor=vec4(c,1.);}`)
 const exposure={value:1},film={value:.05},halation={value:.36},seam={value:new T.Vector3(1,.5,.5)}
-const fx=screen({tint:{value:new V(1,1,1)},exposure,film,halation,seam,blurred:{value:bloomB.texture},held:{value:held.texture},tex:{value:null},px:{value:new T.Vector2()},t:time},TONES+`varying vec2 u;uniform sampler2D tex,blurred,held;uniform vec3 tint,seam;uniform float exposure,film,halation;uniform vec2 px;uniform float t;
+const optics={value:new T.Vector2()}
+const fx=screen({optics,tint:{value:new V(1,1,1)},exposure,film,halation,seam,blurred:{value:bloomB.texture},held:{value:held.texture},tex:{value:null},px:{value:new T.Vector2()},t:time},TONES+`varying vec2 u;uniform sampler2D tex,blurred,held;uniform vec2 optics;uniform vec3 tint,seam;uniform float exposure,film,halation;uniform vec2 px;uniform float t;
 float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 frame(vec2 u){vec2 e=(u-.5)*.0005;vec3 c=vec3(texture2D(tex,u+e).r,texture2D(tex,u).g,texture2D(tex,u-e).b),b=texture2D(blurred,u).rgb;
  vec3 o=max(b-c*.55,0.);float l=dot(o,vec3(.4,.4,.2));return c+halation*(o*.5+l*vec3(.9,.34,.16)*.55);}
@@ -321,7 +322,12 @@ void main(){vec3 c;
   if(k<0.)c=frame(vec2(u.x,u.y+sign(s)*.05*(1.-e)*(1.-e)*exp(k*7.)));
   else{float f=sign(s);vec2 q=vec2(u.x,clamp(y+f*(abs(s)-gap*(.62+.38*exp(-k*5.))),.002,.998));c=texture2D(held,q).rgb;}
   float line=exp(-abs(k)*(190.-90.*e));c+=mix(CORAL*2.4,PEARL*2.,smoothstep(.05,.6,e))*line*(1.-smoothstep(.55,1.,e))+CORAL*.35*exp(-abs(k)*22.)*(1.-smoothstep(.2,.9,e));
+ }else if(optics.x>0.){
+  vec2 q=u-.5;float r=dot(q,q);
+  c=frame(.5+q*(1.+optics.x*(r*.86-.43)));
+  c=mix(c,FOAM,optics.x*smoothstep(.22,.6,r)*.6);
  }else c=frame(u);
+ if(optics.y>0.)c=mix(c,STEEL*.38,optics.y*smoothstep(.026,.11,abs(u.x-.5)-.5*(1.-optics.y)));
  // Blue and blush meet through pearl. No brand colour has green as its lowest channel, so violet is always an accident of mixing.
  c.g+=.8*max(min(c.r*1.14,c.b)-c.g,0.);
  c*=tint*exposure;
@@ -384,7 +390,7 @@ function station(i){
 }
 function resetKeys(){keys={};stick=[0,0];$('knob').style.transform='';drag=null}
 function warp(i){
- under.reset();$('compass').style.visibility='';carrier=null;part();near=-1;studio=false;passage=-1;balcony=false;lift=false;jump=0;velocity=0;swim=false;sideQuest=false;prompt=false;
+ optics.value.set(0,0);under.reset();$('compass').style.visibility='';carrier=null;part();near=-1;studio=false;passage=-1;balcony=false;lift=false;jump=0;velocity=0;swim=false;sideQuest=false;prompt=false;
  const [x,z]=xyz(i,0,8.55);player.set(x,2.24,z);yaw=-i*arc;pitch=pitches[i];resetKeys();station(i);jumpHour=true;$('toast').hidden=true;clearTimeout(timer)
 }
 function advance(){
@@ -459,7 +465,7 @@ function valid(x,z){
 function open(x,z){if(!valid(x,z))return false;if(under.value||hypot(x,z)<32||balcony)return true;const i=nearest(x,z),[a,b]=local(i,x,z);return !life.wall(i,a,b,player.y-2.24)}
 const keeps=Array(8).fill(false)
 let home=false,balcony=false,lift=false,jump=0,velocity=0,sideQuest=false,swim=false,passage=-1
-function hop(){if(direct)return;if(carrier?.jump){carrier.jump();return}if(jump<.001&&!swim){velocity=6.3;jump=.012}}
+function hop(){if(direct)return;const release=carrier?.jump||carrier?.release;if(release){release.call(carrier);return}if(jump<.001&&!swim){velocity=6.3;jump=.012}}
 
 function drawChart(c,s,large){
  c.fillStyle='#274471';c.fillRect(-300,-300,600,600);c.drawImage(mapBase,-extent,-extent,extent*2,extent*2)
@@ -552,15 +558,20 @@ function update(dt){
 if(!ride)cam.position.y+=len*.025*Math.sin(steps)
  cam.rotation.set(pitch,yaw,0,'YXZ')
  if(ride?.frame)cam.quaternion.premultiply(ride.frame)
+ if(ride?.tilt)cam.rotateX(ride.tilt)
+ if(ride?.roll)cam.rotateZ(ride.roll)
+ optics.value.set(ride?.bend||0,ride?.slit||0)
  if(ride?.hand)hand.copy(ride.hand)
  dome.position.copy(cam.position)
  beacons.forEach((o,k)=>{o.position.y=pos[k][1]+Math.sin(clock*1.68)*.104;o.lookAt(cam.position);o.scale.setScalar(found[k]?.46:1)})
  const note8=Math.hypot(x-u,z-w)<[3.8,3.6,2.82,3.24,3.09,3.06,3.47,3.04][i]&&!carrier
- offer=carrier?carrier.offer?.():near>=0||passage>=0||lift||sideQuest||note8||hypot(player.x,player.z)<32?null:life.prompt(i,x,player.y-2.24,z)
+ // Most carriers name their own prompt. Some leave the shore's prompts within reach.
+ const free=!carrier||carrier.allowPrompt
+ offer=!free?carrier.offer?.():near>=0||passage>=0||lift||sideQuest||note8||hypot(player.x,player.z)<32?null:life.prompt(i,x,player.y-2.24,z)
  if(swim&&!carrier&&!note8&&!sideQuest&&passage<0&&!offer)offer=under.enter
- prompt=!!offer||!carrier&&(near>=0||passage>=0||lift||sideQuest||note8)
+ prompt=!!offer||free&&(near>=0||passage>=0||lift||sideQuest||note8)
  $('act').hidden=!prompt
- if(prompt)$('verb').textContent=carrier?offer.verb:near>=0?(tuned[near]?'Release ':'Tune ')+formNames[near]:passage>=0?'Cross to '+names[passage]:lift?(balcony?'Descend':'Ascend'):sideQuest?(keeps[i]?'Recall keepsake':'Take keepsake'):offer?offer.verb:i===7&&found.every(Boolean)?'Play the lullaby':found[i]?'Replay note':verbs[i]
+ if(prompt)$('verb').textContent=!free?offer.verb:near>=0?(tuned[near]?'Release ':'Tune ')+formNames[near]:passage>=0?'Cross to '+names[passage]:lift?(balcony?'Descend':'Ascend'):sideQuest?(keeps[i]?'Recall keepsake':'Take keepsake'):offer?offer.verb:i===7&&found.every(Boolean)?'Play the lullaby':found[i]?'Replay note':verbs[i]
  const goal=found.every(Boolean)?7:found[i]?Array.from({length:8},(_,j)=>(j+i+1)%8).find(k=>!found[k]):i
  const [gx,gz]=xyz(goal,pos[goal][0],pos[goal][2]),a=Math.atan2(gx-player.x,player.z-gz)+yaw
  $('bearing').style.transform='rotate('+a+'rad)'
@@ -586,7 +597,7 @@ function toggleDirector(){
  if(exporting||finished)return
  if(under.value){warp(current);update(0)}
  unlock();resetKeys();document.body.classList.remove('hide')
- direct=!direct;document.body.classList.toggle('direct',direct);D.hidden=!direct
+ optics.value.set(0,0);direct=!direct;document.body.classList.toggle('direct',direct);D.hidden=!direct
  stopPreview()
  if(direct){
   walking={yaw,pitch};rig.copy(cam.position);$('shots').value=-1;D.classList.remove('compact');$('fold').textContent='Fold'
