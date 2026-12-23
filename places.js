@@ -64,26 +64,62 @@ function terminal(p){
  return {cols,meshes,mat}
 }
 // 02 · VEIL. A book stands open. Every page kept one second of daylight.
-function archive(p,motions){
- const n=26,g=surface((u,v)=>[u*20,v*(19+2.6*sin(u*2.2+.4)),0],26,10),a=new T.Object3D(),book=new T.Group();p.add(book);book.position.set(4.6,-.9,-25)
- const mat=paint(`varying vec2 s;varying float id;float box2(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
- void main(){vec3 n=normalize(cross(dFdx(W),dFdy(W))),v=normalize(cameraPosition-W);n*=sign(dot(n,v));float z=clamp(dot(n,v),0.,1.);
- vec3 amb=here(vec3(n.x,.5,n.z),5.);vec3 paper=PEARL*(.24+mix(vec3(dot(amb,vec3(.3,.5,.2))),amb,.35)*.8+.16*z)*mix(.55,1.,s.x);
- vec2 q=s;float row=floor(q.y*3.),y=fract(q.y*3.);vec2 e=vec2((q.x-.53)*20./6.4,y-.5);float d=box2(vec2((q.x-.53)*20.,(y-.5)*6.6),vec2(8.4,2.86),.5);
- float az=id*.105+row*.05;vec3 dir=normalize(vec3((q.x-.5)*1.7,y*.86+.015,-1.));float C=cos(az),S=sin(az);dir.xz=vec2(C*dir.x-S*dir.z,S*dir.x+C*dir.z);
- vec3 pic=otherSharp(dir)*1.04;float soft=1.-smoothstep(-.02,.05,d);vec3 c=mix(paper,pic,soft);
- float hole=box2(vec2((q.x-.965)*20.,(fract(q.y*24.)-.5)*.82),vec2(.17,.2),.08);if(hole<0.)discard;
- c+=IVORY*smoothstep(.994,1.,s.x)*.8;c=mix(c,other(reflect(-v,n),2.),.05+.55*pow(1.-z,4.));float h=reach(W,5.5);c=mix(c,c*vec3(1.25,.8,.7)+CORAL*.35,h*.7);
- gl_FragColor=vec4(air(c,W),1.);}`,{side:T.DoubleSide,vert:`uniform float t;varying vec3 W,N,P;varying vec2 s;varying float id;void main(){s=uv;id=float(gl_InstanceID);P=position;vec3 p=position;
- float a=uv.x*(.34*sin(id*1.7+t*.21)+.2)*(.6+.4*sin(id+uv.y*2.));p.z+=uv.x*uv.x*20.*a*.42+.16*sin(uv.x*8.-t*.8+id);p.x-=uv.x*uv.x*abs(a)*1.6;
- vec4 w=modelMatrix*instanceMatrix*vec4(p,1.);W=w.xyz;N=normal;gl_Position=projectionMatrix*viewMatrix*w;}`})
- const o=new T.InstancedMesh(g,mat,n);book.add(o)
- const set=(j,f)=>{a.rotation.y=f;a.scale.setScalar(1);a.position.set(0,0,0);a.updateMatrix();o.setMatrixAt(j,a.matrix)}
- // page angles run from the left cover, past the reader, to the right cover
- const angle=j=>-pi*(.985-.97*j/(n-1))
- for(let j=0;j<n;j++)set(j,angle(j));o.computeBoundingSphere();o.boundingSphere.radius+=4
- motions.push(t=>{const q=(t/19)%1,e=ss(.08,.92,q);set(n-1,mix(angle(n-1),angle(0),e));o.instanceMatrix.needsUpdate=true})
- const list=[];for(let k=0;k<7;k++)strand(list,u=>[.22*cos(k*tau/7),u*24-1,.22*sin(k*tau/7)],2,.05,{tone:.9});threads(book,list)
+function archive(p){
+ const reader={value:new T.Vector2(0,100)},inside={value:0},release={value:0}
+ // All the leaves share a spine. A travelling bulge pushes their leading edges apart.
+ const leaf=`uniform vec2 reader;uniform float t,inside;
+ vec3 turn(vec2 s,float id){
+  float j=floor(id*.5),h=mod(id,2.)*2.-1.,a=.018+j*.137;
+  float l=s.x*(25.-j*.32),z=-27.+l*cos(a);
+  float near=1.-smoothstep(3.,13.,abs(reader.y-z-3.));
+  float bend=near*(1.-smoothstep(4.,10.,abs(reader.x)))*smoothstep(0.,8.,l);
+  float x=l*sin(a)+(.32+.45*sin(s.x*4.+t*.37+j*.46+s.y*2.))*s.x*s.x;
+  x+=(3.6*bend+inside*5.)*exp(-j*.23);
+  return vec3(h*x,-.5+s.y*(24.-.62*j+2.6*sin(s.x*3.+j*.18)),z-.6*bend);
+ }`
+ const picture=`vec3 still(vec2 q,float a){
+  float y=q.y+.022,sea=1.-smoothstep(-.003,.003,y);
+  float ripple=sea*(noise(vec3(q.x*24.,.34/(abs(y)+.009),a))-.5);
+  vec2 d=vec2(q.x-.22*sin(a)+.094*ripple,abs(y)-.115+.12*ripple);
+  vec3 c=mix(CREAM*1.04,mix(CYAN,ORBITAL,.67),smoothstep(.0,.41,abs(y)+ripple*.09));
+  c=mix(c,APRICOT*1.38,.55*exp(-abs(y)*11.));
+  c+=IVORY*(.36*exp(-dot(d,d)*62.)+1.6*(1.-smoothstep(.054,.058,length(d))));
+  return c*(1.-sea*(.32-.28*ripple))+CREAM*.17*noise(vec3(q.x*6.,q.y*25.,a));
+ }`
+ const mat=paint(picture+`varying vec2 s;varying float id;uniform float release;
+ float box2(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+ void main(){
+  bool gate=id<0.;float rows=gate?1.:3.,row=floor(s.y*rows);
+  vec2 q=vec2(s.x,fract(s.y*rows))-.5;
+  float d=box2(q,vec2(gate?.446:.434,.445),.029);
+  if(box2(vec2(abs(q.x)-.472,fract(q.y*8.)*.125-.0625),vec2(gate?.014:.009,.029),.006)<0.)discard;
+  vec3 paper=mix(BLUSH,IVORY,.45+.35*sin(s.x*4.+id*.42))*(.6+.5*s.y);
+  if(gate)paper=mix(CORAL*1.35,PEARL,release);
+  vec3 c=mix(paper,still(q*vec2(gate?.825:2.88,1.),gate?0.:id*.29+row*.16),1.-smoothstep(-.002,.002,d));
+  c+=CREAM*.55*exp(-abs(d)*145.);
+  gl_FragColor=vec4(air(c,W),1.);
+ }`,{side:T.DoubleSide,uniforms:{reader,inside,release},vert:leaf+`varying vec3 W,N,P;varying vec2 s;varying float id;
+ void main(){s=uv;P=position;N=normal;
+ #ifdef USE_INSTANCING
+ id=float(gl_InstanceID);P=turn(s,id);
+ #else
+ id=-1.;
+ #endif
+ vec4 w=modelMatrix*vec4(P,1.);W=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`})
+ const pages=new T.InstancedMesh(new T.PlaneGeometry(1,1,44,10),mat,22);pages.frustumCulled=false;p.add(pages)
+ const gate=new T.Mesh(new T.PlaneGeometry(6.6,8),mat);gate.position.set(0,3.8,-18);p.add(gate)
+ // Cursive loops follow the paper through the same bend.
+ const writing=[]
+ for(let j=0;j<2;j++)for(let k=0;k<6;k++){
+  strand(writing,u=>{const a=u*tau*5,l=.035+.018*sin(k*13+a*.2)
+   return [.948+(.0028+.002*sin(a*.4+k))*sin(a)+.0015*sin(a*.2),(.063+k*.025+u*.021+l*.045*cos(a)),j]},55,.009,{tone:.04})
+ }
+ const script=threads(p,writing),m=script.material
+ Object.assign(m.uniforms,{reader,inside})
+ m.vertexShader=leaf+m.vertexShader.replace('uniform float t;','').replace('vec4(a,1.)','vec4(turn(a.xy,a.z)+vec3((1.-2.*a.z)*.025,0.,0.),1.)').replace('vec4(b,1.)','vec4(turn(b.xy,b.z)+vec3((1.-2.*b.z)*.025,0.,0.),1.)')
+ m.fragmentShader=m.fragmentShader.replace('a*=exp','a*=1.-smoothstep(1.1,2.4,r);a*=exp')
+ script.frustumCulled=false
+ return {reader,inside,release,gate,picture,script}
 }
 // 03 · ORBIT. An instrument wide enough to hold an evening. Outside it is already morning.
 function observatory(p,motions){
@@ -192,25 +228,57 @@ function cathedral(p,motions){
  const tab=[0];{let q=null;for(let k=0;k<=400;k++){const a=mix(-.03,1.03,k/400)*pi,c=cos(a),s=max(0,sin(a)),p=[8.8*Math.sign(c)*abs(c)**.86,17.5*s**.8];if(q)tab.push(tab.at(-1)+hypot(p[0]-q[0],p[1]-q[1]));q=p}}
  const even=u=>{const l=u*tab[400];let k=1;while(k<400&&tab[k]<l)k++;return mix(-.03,1.03,(k-1+(l-tab[k-1])/(tab[k]-tab[k-1]||1))/400)*pi}
  const vault=(sc,y0)=>surface((u,v)=>{const a=even(u),z=mix(7,-38,v),bay=abs(cos(v*pi*5)),n=bay**3,rx=(8.8-1.5*n)*sc,c=cos(a),s=max(0,sin(a));
-  return [rx*Math.sign(c)*abs(c)**.86,y0+(17.5-3.4*n*s)*sc*s**.8,z+.35*sin(a*2)*n]},150,190)
- lace(p,vault(1,.75),{cells:[14,24],petals:8,glow:.0,move:'p.x+=.09*sin(p.z*.5+t*.5)*(1.-abs(s.x-.5)*1.2);p.y+=.07*sin(p.z*.8+t*.6);'})
- // The vault is lace as structure. These hang from it as cloth: gathered, tied with a pearl, and let go.
- const arch=x=>.75+14.1*max(0,1-abs(x/7.4)**2.33)**.4,ties=[]
- for(const z of [-3,-14.5,-26])for(const s of [-1,1]){
-  const cloth=(u,v,deep=0)=>{const x0=s*mix(.7,6.9,u),xt=s*mix(5.75,6.95,u),k=min(1,v/.66),q=max(0,(v-.66)/.34),g=k**3*(1-q*.6),fold=sin(u*tau*4.5+z+v*1.6)+.3*sin(u*tau*9+2+v*3);
-   return [mix(x0,xt,k**1.7)+(u-.5)*s*q*2.2,v<.66?mix(arch(x0),4.7,k)-1.9*sin(pi*k)*(1-u):mix(4.7,.72,q),z+deep+fold*mix(.10,.40,g)]}
-  const sway='p.z+=.10*sin(t*.55+p.y*.4+phase)*(1.-smoothstep(3.,14.,p.y));p.x+=.04*sin(t*.43+p.y*.6+phase);'
-  silk(p,surface((u,v)=>cloth(u,v),110,80),{phase:z+s,alpha:1.15,warm:1,move:sway})
-  // Lace is the hem: down the open edge and along the floor.
-  lace(p,surface((u,v)=>{const q=cloth(0,v,.06),r=cloth(.03,v,.06),l=hypot(r[0]-q[0],r[1]-q[1])||1;return [q[0]-s*(u-.3)*.95,q[1]-(1-min(1,v/.66))*(u-.3)*.95,q[2]+.05*sin(v*70)*u]},8,220),{cells:[1,18],petals:8,phase:z+s,move:sway,hem:0,glow:.12})
-  ties.push([s*6.35,4.7,z+.42,.3])
- }
- beads(p,ties.length,j=>ties[j])
- const rose=new T.Group();p.add(rose);rose.position.set(0,9.4,-39);const d=doily(rose,11.2,{petals:24});motions.push(t=>d.rotation.z=t*.012)
+  return [rx*Math.sign(c)*abs(c)**.86,y0+(17.5-3.4*n*s)*sc*s**.8,z+.35*sin(a*2)*n]},92,85)
+ const pulse={value:new Float32Array(5)},loose={value:0}
+ const canopy=lace(p,vault(1,.75),{cells:[14,16],petals:8,density:1.26,move:`
+ float wave=0.;
+ for(int i=0;i<5;i++){float d=p.z-2.5+float(i)*9.;wave+=song[i]*exp(-d*d*.036);}
+ p.x+=.43*wave*sin(t*2.+p.y*.23)+.09*sin(p.z*.5+t*.5);
+ p.y+=.36*wave*sin(s.x*3.14159)+.07*sin(p.z*.8+t*.6);bright=wave;`})
+ const m=canopy.material
+ m.uniforms.song=pulse
+ m.vertexShader='uniform float song[5];varying float bright;'+m.vertexShader
+ m.fragmentShader='varying float bright;'+m.fragmentShader.replace('if(a<.012)','c+=bright*mix(CREAM,IVORY,bright)*1.65;a*=1.+bright;if(a<.012)')
+ const cloth=surface((u,v)=>[u,v,0],46,24)
+ const drapes=new T.InstancedMesh(cloth,paint(`varying vec2 s;varying float slope;
+ void main(){
+ vec3 n=normalize(vec3(-slope,.12,1.)),v=normalize(cameraPosition-W);
+ float f=abs(dot(n,v)),lightness=smoothstep(-1.3,1.3,n.x);
+ vec3 c=mix(mix(ROSE,APRICOT,.62)*.68,MILK,lightness)*(.76+.31*f);
+ c+=CREAM*pow(lightness,6.)*.15;
+ float hem=1.-smoothstep(.012,.024,min(s.x,1.-s.y));
+ c=mix(c,IVORY,hem);gl_FragColor=vec4(air(c,W),.53+.35*(1.-f)+hem*.26);
+ }`,{side:T.DoubleSide,transparent:true,depthWrite:false,uniforms:{loose},vert:`
+ varying vec3 W,N,P;varying vec2 s;varying float slope;uniform float loose,t;
+ void main(){
+ s=uv;float j=float(gl_InstanceID),h=mod(j,2.)*2.-1.,z=-2.-12.*floor(j*.5);
+ float u=s.x,v=s.y,k=min(1.,v/.66),q=max(0.,(v-.66)/.34),x0=mix(.7,6.9,u);
+ float drop=smoothstep(0.,4.,loose-j*.94);
+ float x=mix(x0,mix(5.75,6.95,u),pow(k,1.7))+(u-.5)*q*2.2;
+ float y=v<.66?mix(.75+14.1*pow(max(0.,1.-pow(x0/7.4,2.33)),.4),4.7,k)-1.9*sin(3.14159*k)*(1.-u):mix(4.7,.45,q);
+ float a=u*28.+z+v*1.6+t*.27;
+ slope=h*(cos(a)+.64*cos(2.*a+v*3.))*(.96+.44*k);
+ float fold=sin(a)+.32*sin(a*2.+v*3.);
+ x=mix(x,x0+1.9*sin(v*2.4)+v*sin(t*.58+j),drop*v*1.1);
+ y+=drop*v*v*(3.+1.1*sin(t*.56+j+u*5.));
+ z+=fold*(.19+.26*k+.31*drop)+v*(.18+drop)*sin(t*.54+v*5.+j);
+ P=vec3(x*h,y,z);N=normal;vec4 w=modelMatrix*vec4(P,1.);W=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;
+ }`}),6)
+ drapes.frustumCulled=false;drapes.renderOrder=2;p.add(drapes)
+ const rose=new T.Group();p.add(rose);rose.position.set(0,10.4,-36);const d=doily(rose,11.2,{petals:20,alpha:1.6});motions.push(t=>d.rotation.z=t*.012)
  const ribs=[],pearls=[]
- for(let k=0;k<=5;k++){const z=7-45*(k/5)+(k===5?.2:0),f=u=>{const a=mix(-.03,1.03,u)*pi,c=cos(a),s=max(0,sin(a));return [7.3*Math.sign(c)*abs(c)**.86,.75+14.1*s**.8,z]};for(let j=0;j<3;j++)strand(ribs,u=>{const q=f(u);return [q[0]*(1-.012*j),q[1]-.12*j,q[2]+.05*j]},70,.03,{tone:1});for(let j=0;j<=64;j++)pearls.push([...f(j/64),j%8?.055:.17])}
- // the thread you pluck
- strand(ribs,u=>[0,1.8+u*14.8,-8],8,.026,{tone:1});threads(p,ribs,{sway:[.012,.8,2,0]});beads(p,pearls.length,j=>pearls[j])
+ for(let k=0;k<=5;k++){
+  const z=7-9*k,f=u=>{const a=u*pi,c=cos(a);return [7.3*Math.sign(c)*abs(c)**.86,.75+14.1*sin(a)**.8,z]}
+  for(let j=0;j<2;j++)strand(ribs,u=>{const q=f(u);return [q[0]*(1-.012*j),q[1]-.12*j,z+.05*j]},64,.048,{tone:1})
+  for(let j=0;j<=8;j++)pearls.push([...f(j/8),.142])
+ }
+ strand(ribs,u=>[0,1.8+u*14.8,-8],8,.026,{tone:1})
+ strand(ribs,u=>[0,1.65+u*14,-19],8,.023,{tone:1})
+ threads(p,ribs);beads(p,pearls.length,j=>pearls[j])
+ const knot=beads(p,1,()=>[0,1.65,-19,.23],coral)
+ const ties=beads(p,6,j=>[(j%2?1:-1)*6.35,4.7,-1.62-12*Math.floor(j/2),.34])
+ const knots=beads(p,7,j=>{const a=.008+.018*j;return [7.3*cos(a)**.86,.75+14.1*sin(a)**.8,0,.048]})
+ return {pulse,loose,knot,ties,knots}
 }
 // 08 · HORIZON. A pearl rises half out of the sea, and the sea completes it. It is an eye, opening. The door is its pupil.
 function waiting(p,motions,{player}){
