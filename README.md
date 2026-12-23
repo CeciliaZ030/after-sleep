@@ -2,7 +2,7 @@
 
 Open After-Sleep-Phase-III.html in a modern WebGL 2 browser. This edition is self-contained. Audio starts with your first input. Progress lasts for the session.
 
-Eight shores are eight hours of one night, from 23:12 to 06:12. Every surface reflects the hour of the opposite shore. Coral appears only where a hand acts. The full grammar, tokens and asset guidance are in [brand/GRAMMAR.md](brand/GRAMMAR.md).
+Eight shores are eight hours of one night, from 23:12 to 06:12. Every surface reflects the hour of the opposite shore. Coral can fill a sky, and it marks the one thing a hand can touch. The full grammar, tokens and asset guidance are in [brand/GRAMMAR.md](brand/GRAMMAR.md).
 
 | Shore | Primitive | Image |
 |---|---|---|

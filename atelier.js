@@ -14,10 +14,8 @@ void main(){vec3 v=normalize(cameraPosition-W),n=normalize(N);if(n.y<.5){vec3 c=
  vec3 m=normalize(reflect(-v,vec3(0.,1.,0.))+vec3(.006*sin(p.x*1.1+t*.4),0.,.006*cos(p.y*.9-t*.3)));float f=sq(1.-clamp(v.y,0.,1.));
  vec3 c=mix(COBALT*.5,otherSharp(m),.62+.36*f);
  float a=atan(p.x,p.y),L=0.;float fade=1.-smoothstep(16.,60.,d);
- L=max(L,ln(r-7.4,.012));L=max(L,ln(r-15.,.01));L=max(L,ln(r-28.2,.014));L=max(L,ln(r-28.45,.006));L=max(L,ln(r-30.6,.03));
- float tk=fract(a/6.2831853*360.)-.5,major=step(abs(fract(a/6.2831853*36.+.5)-.5),.05);L=max(L,(1.-smoothstep(.05,.05+fwidth(tk)*1.4,abs(tk)))*step(28.45,r)*step(r,28.9+.8*major)*.8);
- for(int i=0;i<6;i++){float b=float(i)*1.0471976;vec2 q=p-21.*vec2(sin(b),cos(b));float k=length(q);L=max(L,ln(k-5.3,.016));L=max(L,ln(k-5.48,.006));L=max(L,ln(k-6.1,.006)*.7);
-  float along=dot(p,vec2(sin(b),cos(b))),off=dot(p,vec2(cos(b),-sin(b)));L=max(L,ln(off,.006)*step(7.4,along)*step(along,15.7)*.7);}
+ L=ln(r-30.6,.03); // one edge for the room, one circle for each form
+ for(int i=0;i<6;i++){float b=float(i)*1.0471976;vec2 q=p-21.*vec2(sin(b),cos(b));L=max(L,ln(length(q)-5.3,.016));}
  c=mix(c,IVORY*1.05,L*.62*fade);float h=reach(W,2.6);c=mix(c,CORAL*1.1,(h*.32+L*h*.6));
  c+=IVORY*pow(max(dot(m,normalize(bs+vec3(0.,.02,0.))),0.),300.)*2.;gl_FragColor=vec4(air(c,W),1.);}`)
 

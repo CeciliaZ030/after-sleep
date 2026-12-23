@@ -39,7 +39,7 @@ const mix=(a,b,t)=>a+(b-a)*t
 const SEA=-2.25,extent=152,N=400,step=extent*2/N,road=R-11,sz=N+1
 const terrain=new T.PlaneGeometry(304,304,N,N);terrain.rotateX(-pi/2)
 const attr=terrain.attributes.position,heights=new Float32Array(sz*sz),rgb=new Float32Array(3*sz*sz),depths=new Uint8Array(sz*sz),paths=new Float32Array(sz*sz)
-const biomes=[0x7d93b0,0x2f4c7c,0xe9ddd0,0x6b4a42,0x24395f,0xe6d8c8,0x4a70a4,0xe0bba9].map(x=>new T.Color(x))
+const biomes=[0x7d93b0,0x5478a8,0xe9ddd0,0xa8705f,0x5a769f,0xe6d8c8,0x4a70a4,0xe0bba9].map(x=>new T.Color(x))
 const sand=new T.Color(0xc9c4bd),trail=new T.Color(0xf4e3d9),cliff=new T.Color(0x54688c)
 const backs=[8,22,6,13,6,18,19,9.3]
 function noise(x,y){
@@ -81,7 +81,7 @@ for(let j=0;j<attr.count;j++){
  let c=biomes[i].clone().lerp(cliff,smooth(2,6,h)).lerp(sand,smooth(.07,-1.97,h)).lerp(trail,smooth((ring<2?2.4:1.62)+.13*n,.77,d)*.91)
  c.multiplyScalar(1+n*.12+noise(x*1.29,z*1.29)*.04)
  c.toArray(rgb,j*3)
- const mapColor=(h<SEA?new T.Color(0x233c68).lerp(new T.Color(0x478baa),smooth(-6,-2,h)):c.clone().multiplyScalar(.73+.051*h)).convertLinearToSRGB()
+ const mapColor=(h<SEA?new T.Color(0x82b5d1).lerp(new T.Color(0xc4dde2),smooth(-6,-2,h)):c.clone().multiplyScalar(.73+.051*h)).convertLinearToSRGB()
  mapData.data.set([mapColor.r*255,mapColor.g*255,mapColor.b*255,255],j*4)
 }
 mc.putImageData(mapData,0,0)
@@ -97,14 +97,17 @@ function coast(g,m){
   const t=new T.BufferGeometry();for(const n of ['position','normal','color'])t.setAttribute(n,g.attributes[n]);t.setIndex(idx);t.boundingBox=box;t.boundingSphere=box.getBoundingSphere(new T.Sphere());mesh(t,m)
  }
 }
-// The coast is raked like a garden. One engraved line for every step of height.
+// The coast is one soft body. Lines belong to the person walking on it.
 coast(terrain,paint(`uniform vec2 centres[8];float focus(vec2 p){float d=99.;for(int i=0;i<8;i++)d=min(d,distance(p,centres[i]));return d;}
 varying vec3 tint;void main(){vec3 v=normalize(cameraPosition-W),n=normalize(N);float dist=length(cameraPosition-W);
- vec3 amb=light(normalize(n*vec3(1.5,1.,1.5)));vec3 c=tint*amb*1.3;
- float h=W.y/.34+noise(vec3(W.xz*.35,1.))*.25,e=fwidth(h),l=1.-smoothstep(.02+e*.4,.04+e*1.5,abs(fract(h)-.5));l*=1.-smoothstep(.25,.7,e);
- c=mix(c,mix(c*1.7,amb*1.3,.5),l*.5*smoothstep(.0,.05,1.-n.y));
- // Level ground is combed in rings around the place where the hand goes.
- float k=(focus(W.xz)+.16*noise(vec3(W.xz*.5,3.)))/.62,ek=fwidth(k),comb=1.-smoothstep(.03+ek*.4,.06+ek*1.5,abs(fract(k)-.5));comb*=(1.-smoothstep(.2,.6,ek))*smoothstep(.02,.0,1.-n.y)*(1.-smoothstep(12.,17.,k*.62));c=mix(c,mix(c*.62,ORBITAL*.7*amb,.4),comb*.5);
+ vec3 amb=light(normalize(n*vec3(1.5,1.,1.5)));vec3 c=mix(tint,PEARL*.75,.22)*(amb*1.28+.09*mix(BLUSH,CYAN,.4));
+ // Sand is one soft body. Wide drifts of blush and pearl, no engraving.
+ float drift=noise(vec3(W.xz*.055,W.y*.22+3.)),fine=noise(vec3(W.xz*.21,W.y*.5+9.));
+ c=mix(c,c*mix(vec3(.90,.97,1.07),vec3(1.12,1.0,.93),smoothstep(.25,.75,drift+.18*(fine-.5))),.75);
+ c*=.96+.10*smoothstep(-1.5,5.,W.y);
+ // Lines appear only around a person, as rings from their own steps.
+ float near=distance(W.xz,hand.xz),k=near/.72+.10*noise(vec3(W.xz*.6,3.)),ek=fwidth(k),comb=1.-smoothstep(.02+ek*.4,.05+ek*1.5,abs(fract(k)-.5));
+ c=mix(c,c*1.35+BLUSH*.10,comb*.55*(1.-smoothstep(1.2,4.6,near))*(1.-smoothstep(.25,.7,ek)));
  float g=pow(1.-clamp(dot(n,v),0.,1.),4.);c=mix(c,other(reflect(-v,n),4.),g*.34);
  float q=reach(W,3.4);c=mix(c,c*vec3(1.35,.86,.76)+CORAL*.07,q*.6);
  gl_FragColor=vec4(air(c,W),1.);}`,{uniforms:{centres:{value:pos.map(([x,,z],i)=>new T.Vector2(...xyz(i,x,z)))}},vert:`attribute vec3 color;varying vec3 W,N,P,tint;void main(){tint=color;P=position;W=position;N=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`}))
@@ -163,7 +166,7 @@ for(let i=0;i<8;i++){
  // A string of pearls keeps the coast road.
  for(let sign of [-1,1])beads(p,40,j=>{let a=(j/40-.5)*arc,r=roadR(i*arc+a)+sign*1.78;return [r*sin(a),.12,R-r*cos(a),j%10?.05:.15]})
  if(i%2===0){
- boxes(p,58,porcelain,(o,j)=>{o.position.set(0,bridge(j+31)-.14,R-j-31);o.scale.set(4.58,.2,.94)})
+ boxes(p,58,porcelain,(o,j)=>{o.position.set(0,bridge(j+31)-.14,R-j-31);o.scale.set(4.58,.03,1.03)})
  const l=[],b=[];for(let s of [-1,1])for(let k=0;k<9;k++){const f=u=>{const j=30.5+(k+u)*6.45;return [s*2.22,bridge(j)+1.15-3.2*u*(1-u)*.42,R-j]};strand(l,f,14,.024,{tone:.9});const q=f(0);strand(l,u=>[q[0],q[1]-1.15*u,q[2]],1,.03,{tone:.9});for(let e=0;e<12;e++)b.push([...f(e/12),e?.036:.13])}
  threads(p,l);beads(p,b.length,j=>b[j])
  }
@@ -236,12 +239,12 @@ void main(){
  swell(d,g,x+wind,vec2(.82,.572),5.73,.018,5.14);
  swell(d,g,x+wind*.37,vec2(-.39,.921),10.72,.009,6.32);
  swell(d,g,x+wind*.185,vec2(.667,.745),19.24,.0036,8.14);
- g*=mix(.89,.3,smoothstep(18.,92.,dist));
+ g*=mix(.80,.16,smoothstep(14.,80.,dist));
  vec3 N=normalize(vec3(-g.x,1.,-g.y));
  vec3 dir=reflect(-eye,N);
  float f=.048+.87*pow(1.-clamp(dot(N,eye),.0,1.),4.);
  vec2 uv=clamp(ref.xy/ref.w+vec2(dot(g,vec2(viewMatrix[0].x,viewMatrix[2].x))*.072,g.y*.071+g.x*.04)+vec2(0.,(P.y+2.25)*.023),.006,.994);
- vec3 reflected=texture2D(tDiffuse,uv).rgb;
+ vec3 reflected=vec3(0.);float wsum=0.;for(int j=-2;j<=2;j++)for(int i=-1;i<=1;i++){float q=exp(-float(i*i)*.6-float(j*j)*.35);reflected+=q*min(texture2D(tDiffuse,clamp(uv+vec2(float(i)*.0040,float(j)*.0062),.004,.996)).rgb,vec3(6.));wsum+=q;}reflected/=wsum;
  vec3 deep=other(vec3(eye.x,-.5,eye.z),4.);
  vec3 body=mix(mix(CYAN,ORBITAL,.5)*.7,mix(deep*.7,COBALT*.6,.5),1.-exp(-.62*dep));body+=CYAN*.16*(wind+d.y+P.y+2.19)*exp(-.25*dep);
  vec3 col=mix(body,reflected,clamp(f*.9+.12,0.,1.));

@@ -16,6 +16,28 @@ const nacreFrag=(body,mirror,extra='')=>`void main(){
  float q=reach(W,4.2);c=mix(c,c*vec3(1.18,.82,.72)+CORAL*.12,q*.5);
  gl_FragColor=vec4(air(c,W),1.);}`
 export const nacre=paint(nacreFrag('vec3 c=mix(light(n)*1.15,PEARL*vec3(.86,.85,.80),.5);c+=BLUSH*exp(-sq(dot(n,-normalize(as+vec3(-.2,.7,.1)))-.62)*22.)*.12*z;','.13+.7*f'))
+// Orient. A pearl has no mirror. Light goes in, passes through layers and comes back in broad soft colour that slides as you walk.
+export const orient=paint(`vec3 layer(vec3 c,vec3 k,vec2 d,vec2 s,float m){return mix(c,k,m*exp(-dot(d*d,s)));}
+void main(){
+ vec3 v=normalize(cameraPosition-W),n=normalize(N);float z=clamp(dot(n,v),0.,1.),q=1.-z;
+ vec3 cr=normalize(cross(vec3(0.,1.,0.),v)),cu=cross(v,cr);vec2 e=vec2(dot(n,cr),dot(n,cu));
+ vec3 g=n+W*.035;float w=noise(g*1.5+4.)-.5,w2=noise(g*2.7+11.)-.5;
+ float slide=dot(normalize(cross(vec3(0.,1.,0.),v)),normalize(vec3(as.x,0.,as.z)+1e-4)),k0=.40+.16*slide,co=cos(k0),si=sin(k0);
+ vec2 p=e+vec2(w2,w)*.34;p=vec2(co*p.x+si*p.y,-si*p.x+co*p.y);p.y-=.16*p.x*p.x-.05*slide;
+ vec3 c=mix(mix(ROSE,MILK,.35),MILK,smoothstep(-.35,.55,p.y));
+ c=layer(c,CREAM,p-vec2(-.62,-.02),vec2(9.,1.6),.75);c=layer(c,CREAM,p-vec2(.42,.70),vec2(1.5,13.),.70);
+ c=layer(c,FOAM,p-vec2(-.02,.14),vec2(1.1,13.),.95);c=layer(c,CYAN*1.12,p-vec2(.62,.12),vec2(5.,8.),.58);
+ c=layer(c,ROSE,p-vec2(.0,-.26),vec2(1.2,10.),.80);c=layer(c,APRICOT,p-vec2(.16,-.55),vec2(1.7,22.),.96);
+ c=layer(c,STEEL,p-vec2(.14,-.80),vec2(1.6,26.),.92);c=layer(c,STEEL,p-vec2(.86,-.12),vec2(16.,5.),.40);
+ c=mix(c,CREAM,smoothstep(.55,.95,q)*.8);
+ vec2 g0=e-vec2(-.33,.40);c+=IVORY*(.30*exp(-dot(g0,g0)*5.)+.50*exp(-dot(g0,g0)*26.));vec2 g1=e-vec2(.46,-.50);c+=mix(BLUSH,IVORY,.5)*.16*exp(-dot(g1,g1)*30.);
+ vec3 r=reflect(-v,n),s=other(r,6.),h=here(n,6.5);float hl=max(dot(h,vec3(.3,.5,.2)),.04),day=min(dot(here(vec3(0.,.8,-.2),7.),vec3(.3,.5,.2)),1.);
+ c*=mix(vec3(1.),h/hl,.13)*mix(.84,1.03,day);
+ c=mix(c,s,.07+.16*q*q);
+ c+=mix(CREAM,BLUSH,.4)*pow(q,5.)*.30;
+ c*=1.+.13*(hash(floor(gl_FragCoord.xy*.62))-.5);
+ float k=reach(W,4.2);c=mix(c,c*vec3(1.18,.82,.72)+CORAL*.12,k*.5);
+ gl_FragColor=vec4(air(c,W),1.);}`)
 export const chrome=paint(nacreFrag('vec3 c=ORBITAL*.4;','.93','c*=.9;'))
 export const porcelain=paint(nacreFrag('vec3 c=light(n);','.05+.62*f'),{side:D})
 export const ink=paint(nacreFrag('vec3 c=COBALT*(.3+amb*.4)*mix(.5,1.1,key);','.16+.7*f'),{side:D})

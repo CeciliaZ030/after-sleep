@@ -14,20 +14,21 @@ const glsl=hex=>{let v=ink(hex);return `vec3(${v.toArray().map(x=>x.toFixed(5)).
 export const TONES=`
 float sq(float x){return x*x;}
 const vec3 PEARL=${glsl(0xf4e3d9)},IVORY=${glsl(0xf6eadf)},BLUSH=${glsl(0xebc0af)},CORAL=${glsl(0xe87868)},
+ MILK=${glsl(0xf8f4ec)},FOAM=${glsl(0xd2e6df)},ROSE=${glsl(0xe0c6c4)},APRICOT=${glsl(0xe39f80)},STEEL=${glsl(0x93a2ba)},CREAM=${glsl(0xf5d8b6)},
  CYAN=${glsl(0x94b8cb)},ORBITAL=${glsl(0x416ca3)},COBALT=${glsl(0x233d69)},NIGHT=${glsl(0x1c171d)};
 `
 // zenith, upper air, low air, horizon light, below · lit cloud · sun azimuth and height from the shore · stars, cloud, horizon falloff, sun
 const H=(clock,c,lit,sun,k)=>({clock,c:c.map(x=>ink(x)),lit:ink(lit),sun,k})
 export const HOURS=[
- H('23:12',[0x223a66,0x3f69a0,0x8fb2c8,0xf0c6b2,0x274a7c],0xf4dcc6,[-.42,.05],[.45,.42,8,.5]),
- H('00:12',[0x1a161c,0x1c2a4c,0x2c5c99,0xa9d2df,0x173665],0x3f6494,[.5,.03],[1,.12,26,.2]),
+ H('23:12',[0x5a7fb4,0x8fb4cf,0xdfc9c6,0xf0ab93,0x5a88b8],0xf8e2d2,[-.42,.05],[.10,.42,8,.6]),
+ H('00:12',[0x41659f,0x6a98c4,0xaed0dd,0xf3ddcb,0x4678ae],0xc3dae2,[.5,.03],[.55,.2,20,.3]),
  H('01:12',[0xa9c0cc,0xd3d9d6,0xf3e7dc,0xf8dccb,0xa3bcc6],0xfffaf1,[.7,.3],[0,.5,7,.6]),
- H('02:12',[0x1b191f,0x29262f,0x5f4c50,0xeba88c,0x20304a],0xa8766a,[-.3,.02],[.75,.3,11,.4]),
- H('03:12',[0x11151f,0x162844,0x28507f,0xe3a088,0x11203a],0x35588a,[.36,.01],[1,.16,34,.1]),
- H('04:12',[0x3f6ba4,0x6b9dc7,0xb4d6e0,0xf6eadf,0x4783b0],0xfff6e8,[-.75,.42],[0,1,9,.7]),
- H('05:12',[0x1b3560,0x2b5a98,0x77aed0,0xf2ead9,0x1f4a7e],0x87acca,[.12,.03],[.5,.2,34,.45]),
- H('06:12',[0x35609a,0x73a8ca,0xdcd0c6,0xf6c9ae,0x4f80a6],0xfbe2cf,[-.215,.135],[0,.66,8,.9]),
- H('00:00',[0x15182b,0x1f4072,0x4d86b8,0xf0d2bd,0x1b3b6b],0x6f98bd,[0,.05],[.9,.3,15,.4]),
+ H('02:12',[0xd98a7a,0xe5a08f,0xeebcab,0xf7dfcd,0x8aa3c2],0xf8e0cf,[-.3,.05],[.12,.35,9,.6]),
+ H('03:12',[0x44689f,0x5f8cbb,0x9dc0d3,0xf0b8a2,0x44709f],0xb4ccda,[.36,.03],[.5,.22,22,.3]),
+ H('04:12',[0x5b8dbd,0x86b3d0,0xbfdce2,0xf6eadf,0x5a93bd],0xfff6e8,[-.75,.42],[0,1,9,.7]),
+ H('05:12',[0x5380b3,0x82b0cd,0xbbd6de,0xf5e4d2,0x5786b2],0xd3e2e6,[.12,.03],[.18,.24,26,.45]),
+ H('06:12',[0x5d8cbd,0x94bdd2,0xe6cfc4,0xf4bfa6,0x6a98b8],0xfbe2cf,[-.215,.135],[0,.66,8,.9]),
+ H('00:00',[0x4c74aa,0x7ba6c9,0xc6d5d8,0xf3c6b0,0x4c7cae],0xf3e0d2,[0,.05],[.35,.36,11,.5]),
 ]
 export const time={value:0}
 const five=()=>Array.from({length:5},()=>new V())
@@ -69,12 +70,11 @@ vec3 skyAt(vec3 d,vec3 h[5],vec3 lit,vec3 s,vec4 k,float t){
   float f=fbm(p),th=mix(.66,.4,k.y)+y*.62+.09*smoothstep(.09,.0,y),a=smoothstep(th,th+.075,f);
   if(a>0.){float l=clamp((f-fbm(p+s*.2+vec3(0.,.24,0.)))*3.6+.46,0.,1.);l*=l*(3.-2.*l);
    float q=a*mix(.5,.96,k.y)*smoothstep(.0,.05,y);c=mix(c,mix(mix(h[1],h[2],.6),lit,l),q);
-   q*=l;c.g*=1.+1.7*q*(1.-q)*clamp((lit.r-lit.g)/max(lit.r,.01),0.,1.);}
+   q*=l;c.g*=1.+.7*q*(1.-q)*clamp((lit.r-lit.g)/max(lit.r,.01),0.,1.);}
   float cirrus=fbm(vec3(d.x*3.+d.z,y*26.+d.x*3.,d.z*3.)+4.);c=mix(c,mix(h[2],lit,.45),smoothstep(.5,.78,cirrus)*.3*exp(-abs(y-.13)*8.));
  }
  c+=lit*k.w*(pow(max(dot(d,s),0.),1400.)*5.+pow(max(dot(d,s),0.),90.)*.10);
  c=mix(c,h[4],smoothstep(.0,-.26,y));
- if(y<0.){float g=hash(floor(vec2(atan(d.x,d.z)*160.,1.6/min(y,-.004))));c+=h[3]*step(.975,g)*.8*exp(y*9.)*az;}
  return c;
 }
 vec3 stars(vec3 d,float n,float t){return n>.01&&d.y>-.02?IVORY*(starfield(d,t)*n*smoothstep(-.02,.22,d.y)+glint(d,t)*n*2.4*smoothstep(.05,.3,d.y)):vec3(0.);}
@@ -92,7 +92,7 @@ vec3 air(vec3 c,vec3 w){vec3 d=w-cameraPosition;float r=length(d);d/=r;float dow
 // Two temperatures. Shade is orbital blue, light is pearl. The hour only decides how much of each.
 vec3 light(vec3 n){vec3 a=here(vec3(0.,.8,-.2),7.),b=here(normalize(vec3(as.x,.14,as.z)),5.);float day=dot(a,vec3(.3,.45,.25)),low=dot(b,vec3(.3,.45,.25));
  vec3 s=normalize(vec3(as.x,0.,as.z)),L=normalize(s*.55+vec3(-s.z,0.,s.x)*-.45+vec3(0.,.75,0.));float k=smoothstep(-.35,.95,dot(n,L));
- float e=.30+.46*min(day,1.6)+.16*min(low,1.8);k*=k*.96;vec3 c=mix(mix(COBALT,ORBITAL,.62+.2*n.y)*(.55+.6*e),PEARL*1.12,k);c.g*=1.+.44*k*(1.-k);return c*e+mix(BLUSH,IVORY,.55)*min(low,1.4)*.14*sq(max(dot(n,s),0.));}
+ float e=.46+.36*min(day,1.6)+.16*min(low,1.8);k*=k*.96;vec3 c=mix(mix(COBALT,ORBITAL,.86+.12*n.y)*(.55+.6*e),PEARL*1.12,k);c.g*=1.+.44*k*(1.-k);return c*e+mix(BLUSH,IVORY,.55)*min(low,1.4)*.14*sq(max(dot(n,s),0.));}
 float reach(vec3 w,float r){float d=distance(w,hand);return exp(-d*d/(r*r));}
 `
 export const VERT=`varying vec3 W,N,P;void main(){vec4 p=vec4(position,1.);vec3 n=normal;P=position;

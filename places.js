@@ -2,13 +2,13 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {U} from './sky.js'
-import {nacre,chrome,porcelain,ink,coral,dew,threads,strand,ring,surface,silk,lace,doily,skin,door,paint} from './matter.js'
+import {orient,nacre,chrome,porcelain,ink,coral,dew,threads,strand,ring,surface,silk,lace,doily,skin,door,paint} from './matter.js'
 const {sin,cos,PI:pi,abs,max,min,hypot}=Math,tau=2*pi,V=T.Vector3
 const sphere=new T.SphereGeometry(1,64,40),small=new T.SphereGeometry(1,12,8),cube=new T.BoxGeometry()
 const ss=(a,b,t)=>{t=min(1,max(0,(t-a)/(b-a)));return t*t*(3-2*t)},mix=(a,b,t)=>a+(b-a)*t
 function rng(seed){return ()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}}
-export function pearl(p,x,y,z,r,m=nacre){const o=new T.Mesh(sphere,m);o.position.set(x,y,z);o.scale.setScalar(r);p.add(o);return o}
-export function beads(p,n,f,m=nacre){
+export function pearl(p,x,y,z,r,m=orient){const o=new T.Mesh(sphere,m);o.position.set(x,y,z);o.scale.setScalar(r);p.add(o);return o}
+export function beads(p,n,f,m=orient){
  const o=new T.InstancedMesh(small,m,n),a=new T.Object3D()
  for(let j=0;j<n;j++){const [x,y,z,r]=f(j);a.position.set(x,y,z);a.scale.setScalar(r);a.updateMatrix();o.setMatrixAt(j,a.matrix)}
  o.computeBoundingSphere();p.add(o);return o
@@ -95,7 +95,7 @@ function observatory(p,motions){
 // 04 · PEARL. One drop is about to fall. The whole morning is inside it, upside down.
 function garden(p,motions){
  const r=rng(77),stems=[],drops=[]
- for(let j=0;j<1500;j++){
+ for(let j=0;j<820;j++){
   const s=r()>.5?1:-1,x=s*(1.7+19*r()**1.15),z=7-r()*36,w=abs(sin(x*.31+z*.11)*cos(z*.27-x*.06)),h=.35+(1.05+abs(x)*.2)*w*1.5+r()*.45,lean=.62*sin(z*.4+x*.2)+.3*(r()-.5)
   const f=u=>[x+lean*h*u*u*.62,u*h*(1-.1*u),z+.24*h*u*u*sin(x)]
   strand(stems,f,6,.013,{tone:u=>.05+.7*u*u,alpha:u=>.3+.6*u,phase:r()});if(j%2===0){const q=f(1);drops.push([q[0],q[1]-.02,q[2],.035+.13*r()**3])}
@@ -108,7 +108,7 @@ function garden(p,motions){
  const hang=new T.Group();hang.position.set(-5.4,15.5,-17.4);p.add(hang)
  const big=new T.Mesh(new T.LatheGeometry(pts.reverse(),96),dew);big.position.y=-7.6;big.scale.setScalar(5);hang.add(big)
  motions.push(t=>{big.scale.set(5-.09*sin(t*.8),5+.17*sin(t*.8),5-.09*sin(t*.8));hang.rotation.z=.018*sin(t*.4)})
- const rip=[];for(let k=0;k<9;k++)strand(rip,ring(-5.4,.05,-17.4,1.2+k*k*.13+k*.5,pi/2),90,.03,{tone:.95,alpha:.95-k*.09});threads(p,rip)
+ const rip=[];for(let k=0;k<3;k++)strand(rip,ring(-5.4,.05,-17.4,1.2+k*k*.13+k*.5,pi/2),90,.03,{tone:.95,alpha:.95-k*.09});threads(p,rip)
 }
 // 05 · THREAD. Every line on the coast passes through one eye.
 function exchange(p){
@@ -145,7 +145,18 @@ function cathedral(p,motions){
  const vault=(sc,y0)=>surface((u,v)=>{const a=even(u),z=mix(7,-38,v),bay=abs(cos(v*pi*5)),n=bay**3,rx=(8.8-1.5*n)*sc,c=cos(a),s=max(0,sin(a));
   return [rx*Math.sign(c)*abs(c)**.86,y0+(17.5-3.4*n*s)*sc*s**.8,z+.35*sin(a*2)*n]},150,190)
  lace(p,vault(1,.75),{cells:[14,24],petals:8,glow:.0,move:'p.x+=.09*sin(p.z*.5+t*.5)*(1.-abs(s.x-.5)*1.2);p.y+=.07*sin(p.z*.8+t*.6);'})
- const outer=lace(p,vault(1.42,-.4),{cells:[12,18],petals:10,density:.5,phase:2});outer.renderOrder=1
+ // The vault is lace as structure. These hang from it as cloth: gathered, tied with a pearl, and let go.
+ const arch=x=>.75+14.1*max(0,1-abs(x/7.4)**2.33)**.4,ties=[]
+ for(const z of [-3,-14.5,-26])for(const s of [-1,1]){
+  const cloth=(u,v,deep=0)=>{const x0=s*mix(.7,6.9,u),xt=s*mix(5.75,6.95,u),k=min(1,v/.66),q=max(0,(v-.66)/.34),g=k**3*(1-q*.6),fold=sin(u*tau*4.5+z+v*1.6)+.3*sin(u*tau*9+2+v*3);
+   return [mix(x0,xt,k**1.7)+(u-.5)*s*q*2.2,v<.66?mix(arch(x0),4.7,k)-1.9*sin(pi*k)*(1-u):mix(4.7,.72,q),z+deep+fold*mix(.10,.40,g)]}
+  const sway='p.z+=.10*sin(t*.55+p.y*.4+phase)*(1.-smoothstep(3.,14.,p.y));p.x+=.04*sin(t*.43+p.y*.6+phase);'
+  silk(p,surface((u,v)=>cloth(u,v),110,80),{phase:z+s,alpha:1.15,warm:1,move:sway})
+  // Lace is the hem: down the open edge and along the floor.
+  lace(p,surface((u,v)=>{const q=cloth(0,v,.06),r=cloth(.03,v,.06),l=hypot(r[0]-q[0],r[1]-q[1])||1;return [q[0]-s*(u-.3)*.95,q[1]-(1-min(1,v/.66))*(u-.3)*.95,q[2]+.05*sin(v*70)*u]},8,220),{cells:[1,18],petals:8,phase:z+s,move:sway,hem:0,glow:.12})
+  ties.push([s*6.35,4.7,z+.42,.3])
+ }
+ beads(p,ties.length,j=>ties[j])
  const rose=new T.Group();p.add(rose);rose.position.set(0,9.4,-39);const d=doily(rose,11.2,{petals:24});motions.push(t=>d.rotation.z=t*.012)
  const ribs=[],pearls=[]
  for(let k=0;k<=5;k++){const z=7-45*(k/5)+(k===5?.2:0),f=u=>{const a=mix(-.03,1.03,u)*pi,c=cos(a),s=max(0,sin(a));return [7.3*Math.sign(c)*abs(c)**.86,.75+14.1*s**.8,z]};for(let j=0;j<3;j++)strand(ribs,u=>{const q=f(u);return [q[0]*(1-.012*j),q[1]-.12*j,q[2]+.05*j]},70,.03,{tone:1});for(let j=0;j<=64;j++)pearls.push([...f(j/64),j%8?.055:.17])}
