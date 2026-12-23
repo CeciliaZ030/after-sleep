@@ -179,7 +179,7 @@ function archive(p){
   c+=CREAM*sea*light*(.21+1.16*smoothstep(.04,.31,wave));
   return c+IVORY*.26*hair(y,.26);
  }`
- const mat=paint(picture+`varying vec2 s;varying float id;uniform float release;
+ const mat=paint(picture+`varying vec3 viewPage;varying vec2 s;varying float id;uniform float release;
  float box2(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
  void main(){
   bool gate=id<0.;float rows=gate?1.:3.,row=floor(s.y*rows);
@@ -208,18 +208,22 @@ function archive(p){
   if(d<w){
    // From arm’s length the emulsion opens into a panorama.
    vec2 printUV=q*vec2(gate?.825:2.88,1.);
-   vec3 ray=normalize(W-cameraPosition);
-   vec2 horizon=vec2(.36*ray.x+.14*ray.z,.54*ray.y);
-   float open=gate?0.:1.-smoothstep(1.6,5.6,distance(W,cameraPosition));
+   vec2 horizon=.53*vec2(atan(viewPage.x,max(abs(viewPage.z),.001)),atan(viewPage.y,length(viewPage.xz)));
+   float open=gate?0.:1.-smoothstep(1.4,4.,abs(viewPage.z));
    vec3 image=still(mix(printUV,horizon,open),gate?0.:id*.87+row*1.37);
    c=mix(paper,shine(image),1.-smoothstep(-w,w,d));
   }
   c+=shine(CREAM)*(.38*exp(-abs(d)*145.)+.23*hair(d,.42));
   gl_FragColor=vec4(air(c,W),1.);
- }`,{side:T.DoubleSide,uniforms:{reader,inside,release},vert:leaf+`varying vec3 W,N,P;varying vec2 s;varying float id;
- void main(){s=uv;P=position;N=normal;
+ }`,{side:T.DoubleSide,uniforms:{reader,inside,release},vert:leaf+`varying vec3 W,N,P,viewPage;varying vec2 s;varying float id;
+ void main(){s=uv;P=position;N=normal;viewPage=vec3(0.,0.,1.);
  #ifdef USE_INSTANCING
  id=float(gl_InstanceID);P=turn(s,id);
+ // Use one tangent plane for the entire print so a moon stays round through the bend.
+ vec3 start=turn(vec2(.12,.2),id),end=turn(vec2(.88,.2),id);
+ vec2 axis=normalize(end.xz-start.xz);
+ vec3 eye=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;
+ viewPage=vec3(dot(P.xz-eye.xz,axis),P.y-eye.y,dot(start.xz-eye.xz,vec2(-axis.y,axis.x)));
  #else
  id=-1.;
  #endif
