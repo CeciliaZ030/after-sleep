@@ -139,15 +139,54 @@ function exchange(p){
  threads(p,list,{pulse:.045})
 }
 // 06 · RIPPLE. It is day. Someone has pinched the water and lifted it, and the night came with it.
-function pool(p,motions){
- const pins=[[5.2,20,-28.5,3.5],[-7.5,12.4,-23,2.9]]
- const lift=(x,z)=>{let y=0;for(const [k,[a,h,b,w]] of pins.entries()){const dx=x-a,dz=(z-b)*1.12,r=hypot(dx,dz),q=Math.atan2(dz,dx)+k,f=1+ss(.15,2.4,r)*(.3*sin(q*6+r*.22)+.13*sin(q*13+1.3+r*.3));y+=(h*Math.exp(-Math.pow(r*f/w,.78)))**2.2}return y**(1/2.2)}
- const g=surface((u,v)=>{const x=mix(-17,17,u),z=mix(-7,-44,v),e=ss(0,.1,u)*ss(1,.9,u)*ss(0,.16,v);return [x,-.16+lift(x,z)*e,z]},300,280)
- skin(p,g,{move:'p.x+=.14*sin(p.y*.5-t*.7)*smoothstep(1.,9.,p.y);p.y+=.05*sin(p.x*1.4+p.z-t*1.6)*(1.-smoothstep(0.,3.,p.y));'})
- const st=[];for(const [a,h,b] of pins){pearl(p,a,h-.15,b,.3,coral);strand(st,u=>[a,h+u*44,b],3,.03,{tone:1})}threads(p,st)
- for(let d of [-1,1])boxes(p,36,porcelain,(o,j)=>{o.position.set(d*(5.8+2.2*sin(j*.21)),(j-7)*.42,-j*1.06);o.scale.set(3.68,.2,.98)})
- const r=rng(9);for(let j=0;j<15;j++){const x=(r()*2-1)*13,z=-5-r()*19,s=.12+.75*r()**3,h=1+r()**2*11,b=pearl(p,x,h,z,s,j%4===1?nacre:dew);motions.push(t=>{b.position.y=.6+((h+t*.16*(1.3-s))%12)})}
+function pool(p){
+ // Both faces share the same rim. The two high points become dimples underneath.
+ const pins=[[5.8,21,-34],[-6.3,16,-32]],shape=up=>surface((u,v)=>{
+  const a=u*tau,b=(v-.5)*pi,r=cos(b),x=16*r*cos(a),z=-23+15*r*sin(a)
+  let h=0
+  for(const [px,y,pz] of pins){
+   const dx=x-px,dz=z-pz,d=hypot(dx,dz),w=1+.09*sin(Math.atan2(dx,dz)*4+d*.35)
+   h+=y*Math.exp(-d*w/3.6)
+  }
+  if(up)return [x*1.22,23+5.9*sin(b)+.18*x-.12*(z+23)-max(0,-sin(b))*h*.34,z*1.06]
+  return [x,.03+sin(b)*(.88+h*1.48),z]
+ },128,76)
+ const g=shape(false),end=shape(true)
+ g.setAttribute('lifted',end.attributes.position);g.setAttribute('tilted',end.attributes.normal)
+ const lift={value:0},inside={value:0}
+ const water=new T.Mesh(g,paint(`uniform float inside;void main(){
+  vec3 v=normalize(cameraPosition-W),n=normalize(N);n*=sign(dot(n,v));
+  n=normalize(n+.034*sin(W.yzx*.84+t*.46+sin(W.zxy*.57-t*.31)));
+  float f=pow(1.-clamp(dot(n,v),0.,1.),2.3);
+  vec3 r=reflect(-v,n),q=refract(-v,n,.71);
+  vec3 c=other(normalize(q-1.08*n),.7)*.55+ORBITAL*.37;
+  c=mix(c,other(r,1.),.19+.76*f);
+  float swell=noise(W*.32+t*.16);
+  float caustic=sin(W.x*.49+t*.54+sin(W.z*.67)+swell)+sin(W.z*.57-t*.64+W.y*.36-swell);
+  c*=.81+.35*swell;
+  c+=CYAN*exp(-sq(caustic*3.1))*.29;
+  c+=FOAM*(.28*exp(-sq(caustic*3.2))+.09)*smoothstep(.2,-.7,n.y);
+  c+=PEARL*(pow(max(dot(r,bs),0.),64.)+.48*pow(f,3.))+CYAN*.28;
+  c=mix(c,CORAL,reach(W,2.)*.55);float veil=mix(1.,smoothstep(.15,8.,distance(cameraPosition,W)),inside);
+  gl_FragColor=vec4(air(c,W),(gl_FrontFacing?.46:.96)*(.12+.88*veil));
+ }`,{transparent:true,side:T.DoubleSide,uniforms:{lift,inside},vert:`attribute vec3 lifted,tilted;uniform float lift,t;varying vec3 W,N,P;
+ void main(){P=mix(position,lifted,lift);P.y+=.23*sin(P.x*.36+t*.55+P.z*.21)*lift;
+ W=(modelMatrix*vec4(P,1.)).xyz;N=mat3(modelMatrix)*mix(normal,tilted,lift);
+ gl_Position=projectionMatrix*viewMatrix*vec4(W,1.);}`}))
+ water.frustumCulled=false;p.add(water)
+ const tips=new T.Group();p.add(tips)
+ const st=[]
+ for(const [a,,b] of pins){
+  const pos=g.attributes.position
+  let k=0
+  for(let j=1;j<pos.count;j++)if(hypot(pos.getX(j)-a,pos.getZ(j)-b)<2&&pos.getY(j)>pos.getY(k))k=j
+  const x=pos.getX(k),y=pos.getY(k),z=pos.getZ(k)
+  pearl(tips,x,y,z,.38,coral);strand(st,u=>[x,y+u*44,z],3,.03,{tone:1})
+ }threads(tips,st)
+ for(let d of [-1,1])boxes(p,24,porcelain,(o,j)=>{j+=6;o.position.set(d*(5.8+2.2*sin(j*.21)),(j-7)*.42,-j*1.06);o.scale.set(3.68,.2,1.03)})
+ return {water,tips,lift,inside}
 }
+
 // 07 · VEIL as structure. A cathedral that is only the gaps between threads.
 function cathedral(p,motions){
  const tab=[0];{let q=null;for(let k=0;k<=400;k++){const a=mix(-.03,1.03,k/400)*pi,c=cos(a),s=max(0,sin(a)),p=[8.8*Math.sign(c)*abs(c)**.86,17.5*s**.8];if(q)tab.push(tab.at(-1)+hypot(p[0]-q[0],p[1]-q[1]));q=p}}

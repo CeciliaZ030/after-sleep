@@ -29,19 +29,19 @@ const makers=[terminal,archive,observatory,garden,exchange,pool,cathedral,waitin
    tick(t,dt,me)      every frame. me={x,y,z,feet,here,far}. dt is null when the clock jumps: go straight to the settled state.
    reset()            back to asleep, for a new dream
 */
-export function buildLives({rooms,scene,parts,player,touch,say,sound,carry}){
+export function buildLives({rooms,scene,parts,player,touch,say,sound,carry,under}){
  const awake=Array(8).fill(false)
  const lives=makers.map((make,i)=>{
   const room=rooms[i],far=new T.Group();far.position.copy(room.position);far.quaternion.copy(room.quaternion);scene.add(far);far.updateMatrixWorld()
-  const ctx={i,room,far,parts:parts[i]||{},player,touch,say,sound,carry,awake,wake(){awake[i]=true},toWorld:v=>room.localToWorld(v.clone()),toRoom:v=>room.worldToLocal(v.clone())}
+  const ctx={i,room,far,parts:parts[i]||{},player,touch,say,sound,carry,under,awake,wake(){awake[i]=true},toWorld:v=>room.localToWorld(v.clone()),toRoom:v=>room.worldToLocal(v.clone())}
   return make(ctx)||{}
  })
  const q=new T.Vector3(),me={x:0,y:0,z:0,feet:0,here:false,far:0}
- return {awake,lives,
+ return {awake,lives,under,
   tick(t,dt,here,feet){lives.forEach((l,i)=>{if(!l.tick)return;q.copy(player);rooms[i].worldToLocal(q);me.x=q.x;me.y=q.y;me.z=q.z;me.feet=feet;me.here=here===i;me.far=Math.hypot(q.x,q.z);l.tick(t,dt,me)})},
   ground:(i,x,z,feet)=>lives[i].ground?.(x,z,feet)??-99,
   wall:(i,x,z,feet)=>!!lives[i].wall?.(x,z,feet),
   prompt(i,x,y,z){let best=null,d=1e9;for(const p of lives[i].prompts?.()||[]){const k=Math.hypot(x-p.x,y-p.y,z-p.z);if(k<p.r&&k<d){best=p;d=k}}return best},
-  reset(){awake.fill(false);lives.forEach(l=>l.reset?.())}
+  reset(){under.reset();awake.fill(false);lives.forEach(l=>l.reset?.())}
  }
 }
