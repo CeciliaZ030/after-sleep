@@ -35,7 +35,9 @@ const five=()=>Array.from({length:5},()=>new V())
 const sky=(p)=>({[p+'h']:{value:five()},[p+'l']:{value:new V()},[p+'s']:{value:new V(0,.1,-1)},[p+'k']:{value:new T.Vector4()}})
 const bakeA=new T.WebGLRenderTarget(512,256,{type:T.HalfFloatType,depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,wrapS:T.RepeatWrapping})
 const bakeB=new T.WebGLRenderTarget(1536,768,{type:T.HalfFloatType,depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,wrapS:T.RepeatWrapping})
-export const U={...sky('a'),...sky('b'),t:time,hereMap:{value:bakeA.texture},otherMap:{value:bakeB.texture},
+export const WIND=`uniform vec3 wind;
+vec2 breeze(){return wind.xy*wind.z;}`
+export const U={wind:{value:new V(1,0,0)},...sky('a'),...sky('b'),t:time,hereMap:{value:bakeA.texture},otherMap:{value:bakeB.texture},
  agree:{value:0},hand:{value:new V(0,-99,0)},haze:{value:.0045},view:{value:new T.Vector2(1280,720)}}
 
 export const NOISE=`
@@ -81,7 +83,7 @@ vec3 stars(vec3 d,float n,float t){return n>.01&&d.y>-.02?IVORY*(starfield(d,t)*
 `
 export const SKYU='uniform vec3 ah[5],al,as,bh[5],bl,bs;uniform vec4 ak,bk;\n'
 // Shared by every surface. here() is the sky above. other() is the sky it remembers.
-export const COMMON=TONES+`
+export const COMMON=TONES+WIND+`
 uniform sampler2D hereMap,otherMap;uniform float t,haze;uniform vec3 hand,as,al,bs,bl;uniform vec4 ak,bk;
 `+SKY+`
 vec2 equi(vec3 d){return vec2(atan(d.x,-d.z)*.1591549+.5,asin(clamp(d.y,-1.,1.))*.3183099+.5);}
@@ -103,7 +105,7 @@ export const VERT=`varying vec3 W,N,P;void main(){vec4 p=vec4(position,1.);vec3 
 #endif
  vec4 w=modelMatrix*p;W=w.xyz;N=mat3(modelMatrix)*n;gl_Position=projectionMatrix*viewMatrix*w;}`
 export function paint(frag,{vert=VERT,uniforms={},...rest}={}){
- return new T.ShaderMaterial({uniforms:{...U,...uniforms},vertexShader:vert,fragmentShader:COMMON+'varying vec3 W,N,P;\n'+frag,...rest})
+ return new T.ShaderMaterial({uniforms:{...U,...uniforms},vertexShader:WIND+vert,fragmentShader:COMMON+'varying vec3 W,N,P;\n'+frag,...rest})
 }
 
 // ---- dome
@@ -143,6 +145,8 @@ function blend(w,a){
  o.s.normalize();return o
 }
 export function hourAt(x,z,dt,agree=0,pick={a:-1,b:-1}){
+ const t=time.value,d=.38+.52*sin(.032*t)+.18*sin(.077*t)
+ U.wind.value.set(cos(d),sin(d),.5+.32*sin(.43*t)+.18*sin(.73*t))
  state.agree=dt===null?agree:state.agree+(agree-state.agree)*(1-Math.exp(-dt*.9))
  U.agree.value=state.agree;
  let {w,a}=weights(x,z);const only=k=>Array.from({length:9},(_,j)=>+(j===k));if(pick.a>=0)w=only(pick.a)
