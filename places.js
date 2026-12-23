@@ -2,6 +2,7 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {U} from './sky.js'
+import {ENGRAVE} from './engrave.js'
 import {orient,nacre,chrome,porcelain,ink,coral,dew,threads,strand,ring,surface,silk,lace,doily,skin,door,paint,nearest} from './matter.js'
 const {sin,cos,PI:pi,abs,max,min,hypot}=Math,tau=2*pi,V=T.Vector3
 const sphere=new T.SphereGeometry(1,64,40),small=new T.SphereGeometry(1,12,8),cube=new T.BoxGeometry()
@@ -36,7 +37,17 @@ function terminal(p){
    far.push([1.59*k*(1+.021*j)+max(0,j-14)*.12,y,z,a,sc,(k*5+j*11+340)%16])
   }
  }
- const mat=paint(`uniform sampler2D glyphs;uniform float woke;uniform vec3 crest;varying float pressed;varying vec3 O;varying float ch;void main(){vec3 v=normalize(cameraPosition-W),n=normalize(N);float z=clamp(dot(n,v),0.,1.),f=pow(1.-z,3.);
+ const keyVert=`attribute float glyph,born;varying float pressed;uniform float t,woke;uniform vec3 crest;uniform vec3 hand;varying vec3 W,N,P,O;varying float ch;void main(){P=position;ch=glyph+.25;pressed=born;
+ vec4 o=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);O=o.xyz;vec4 l=instanceMatrix*vec4(position,1.);vec3 up=normalize(mat3(instanceMatrix)*vec3(0.,1.,0.));vec3 q=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
+ l.xyz+=up*(.104*sin(q.x*.54+q.z*.42+q.y*.3+t)-.34*(1.-smoothstep(.22,2.1,distance(O,hand-vec3(0.,.6,0.)))));
+ if(woke>=0.){float r=distance(O,crest),q=r-woke*11.;l.xyz+=up*(1.3*exp(-q*q*.09)+.42*smoothstep(4.,-9.,q)*sin(r*.28-t*.85));}
+ vec4 w=modelMatrix*l;W=w.xyz;N=mat3(modelMatrix)*mat3(instanceMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`
+ const mat=paint(ENGRAVE+`uniform sampler2D glyphs;
+ float legend(vec2 p,float id){
+  vec2 cell=vec2(mod(id,4.),3.-floor(id/4.));
+  return texture2D(glyphs,(cell+clamp(p*vec2(1.,-1.)+.5,.03,.97))*.25).r;
+ }
+ uniform float woke;uniform vec3 crest;varying float pressed;varying vec3 O;varying float ch;void main(){vec3 v=normalize(cameraPosition-W),n=normalize(N);float z=clamp(dot(n,v),0.,1.),f=pow(1.-z,3.);
  float ao=mix(mix(.16,.82,smoothstep(1.2,6.,O.y)),1.,smoothstep(-.52,.42,P.y));float d=distance(O,hand-vec3(0.,.6,0.));float h=exp(-d*d/11.),rest=max(0.,t-pressed),kept=step(0.,pressed)*exp(-rest*.09);h=max(h,kept*exp(-rest*.22)*.9);
  float ring=distance(O,crest)-woke*11.,front=woke<0.?0.:exp(-sq(ring*.34)),lit=woke<0.?0.:smoothstep(3.,-3.,ring);
  vec3 sh=light(n);float lum=dot(sh,vec3(.3,.5,.2)),id0=mod(floor(ch)*7.+3.,16.),up=smoothstep(1.5,27.,O.y+1.5*sin(id0*2.4));
@@ -45,14 +56,47 @@ function terminal(p){
  vec3 c=(mix(vec3(lum),sh,.22*(1.-up))+.14*mix(vec3(1.),CYAN*1.6,.7)*(1.-smoothstep(.15,.8,lum)))*mix(key,key*CYAN*1.9,.6*(1.-smoothstep(.0,.22,up))*(1.-smoothstep(.2,.75,lum))*step(1.5,id0))*mix(1.25,1.75,up)*ao;c=mix(c,other(reflect(-v,n),1.6),(.07+.6*f)*ao);
  
  vec3 warm=mix(mix(CORAL,BLUSH,.22),mix(CORAL,PEARL,.45),smoothstep(0.,9.,rest)*step(0.,pressed));c=mix(c,mix(PEARL,warm,smoothstep(.0,.6,h))*(1.08-.2*(1.-smoothstep(-.5,.5,P.y))),smoothstep(.12,.5,h)*.97);c+=CORAL*.7*h*(1.-smoothstep(-.52,.05,P.y));
- if(P.y>.5){vec2 q=P.xz*vec2(1.,1.);float id=floor(ch);vec2 g=vec2(mod(id,4.),floor(id/4.));vec2 u=clamp(q/1.02+.5,0.02,.98);float a=texture2D(glyphs,(vec2(g.x+u.x,3.-g.y+1.-u.y))/4.).r;c=mix(c,mix(ORBITAL*.8,IVORY*3.2,max(h,max(kept,lit*(.55+.45*sin(t*.9-O.y*.35+O.x*.2))))),a*mix(.72,1.,max(h,max(kept,lit))));}
- c+=IVORY*pow(max(dot(reflect(-v,n),normalize(as+vec3(0.,.35,0.))),0.),50.)*.5;
+ // The light moves beneath a row. Its colour reaches the shoulder through a thin shell.
+ float tide=pow(.5+.5*cos(O.x*.27+O.z*.46-O.y*.39-t*.68+1.6*sin(O.z*.24)),5.);
+ float touch=smoothstep(.32,.96,h),pulse=max(front,max(tide,lit*(.55+.45*sin(t*.9-O.y*.35+O.x*.2))));
+ vec3 lamp=mix(CYAN,FOAM,.12+.68*pulse);
+ lamp=mix(lamp,mix(CORAL,PEARL,.16),touch);
+ float wall=1.-smoothstep(.38,.525,P.y),foot=1.-smoothstep(-.52,.38,P.y);
+ vec3 blue=mix(COBALT*.38,ORBITAL*.54,.18+.46*ao+.22*f+.14*sin(id0*3.));
+ blue+=CYAN*(.035+.08*pulse)*ao+lamp*(.036+.15*pulse)*wall+lamp*(.14+.52*pulse)*foot;
+ blue=mix(blue,mix(FOAM*.32,CORAL*.82,smoothstep(.12,.84,touch)),smoothstep(.0,.48,touch)) + PEARL*.32*front;
+ c=mix(c,shine(blue),night);
+ vec2 q=P.xz;
+ float px=length(fwidth(q)),fine=1.-smoothstep(.012,.065,px);
+ vec2 corner=abs(q)-.48;
+ float edge=length(max(corner,0.))+min(max(corner.x,corner.y),0.)-.13;
+ vec3 cut=mix(ORBITAL*.42,shine(lamp)*.62,night);
+ if(abs(P.y)>.50&&max(abs(q.x),abs(q.y))<.70){
+  float fillet=(hair(edge,.26)+.56*hair(edge+.034,.12))*fine;
+  c=mix(c,cut,.51*fillet);
+  if(P.y>0.){
+   float mark=legend(q,floor(ch)),small=legend((q-vec2(-.43,-.43))*3.,id0)*fine;
+   vec3 letter=mix(ORBITAL*.48,IVORY*2.6,max(h,max(kept,lit)));
+   c=mix(c,mix(letter,shine(mix(CYAN,IVORY,.42+.48*pulse)),night),max(mark,.7*small)*mix(.82,1.,night));
+   if(id0<5.)c=mix(c,cut,.46*guilloche((q-vec2(.405,.405))/.145,8.,id0)*fine);
+  }else{
+   float r=length(q);
+   float socket=guilloche(q/.61,12.,id0);
+   c=mix(c,cut,.74*socket);
+   c=mix(c,shine(FOAM)*.78,(1.-smoothstep(.12,.16,r))*.82);
+  }
+ }else{
+  float seam=P.y+.19+.045*sin(7.*(q.x+q.y)+id0)+.025*cos(q.x*9.-q.y*8.);
+  float layer=smoothstep(-.03,.03,-seam)*smoothstep(-.52,-.41,P.y);
+  c=mix(c,mix(CYAN*.66,shine(lamp)*(.24+.54*pulse),night),layer*.56);
+  float lip=max(hair(seam,.42),.63*hair(seam+.065,.18))*(1.-smoothstep(.025,.16,fwidth(seam)));
+  c=mix(c,mix(IVORY,shine(lamp),night),lip*mix(.23,.66,night));
+ }
+ c+=IVORY*pow(max(dot(reflect(-v,n),normalize(as+vec3(0.,.35,0.))),0.),50.)*.5*(1.-night);
  c=mix(c,mix(mix(CORAL,BLUSH,.3),PEARL*1.2,smoothstep(0.,2.6,woke)),front*.8);c=mix(c,c*1.16,lit);
- gl_FragColor=vec4(air(c,W),1.);}`,{uniforms:{glyphs:{value:tex},woke:{value:-1},crest:{value:new V()}},vert:`attribute float glyph,born;varying float pressed;uniform float t,woke;uniform vec3 crest;uniform vec3 hand;varying vec3 W,N,P,O;varying float ch;void main(){P=position;ch=glyph+.25;pressed=born;
- vec4 o=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);O=o.xyz;vec4 l=instanceMatrix*vec4(position,1.);vec3 up=normalize(mat3(instanceMatrix)*vec3(0.,1.,0.));vec3 q=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
- l.xyz+=up*(.104*sin(q.x*.54+q.z*.42+q.y*.3+t)-.34*(1.-smoothstep(.22,2.1,distance(O,hand-vec3(0.,.6,0.)))));
- if(woke>=0.){float r=distance(O,crest),q=r-woke*11.;l.xyz+=up*(1.3*exp(-q*q*.09)+.42*smoothstep(4.,-9.,q)*sin(r*.28-t*.85));}
- vec4 w=modelMatrix*l;W=w.xyz;N=mat3(modelMatrix)*mat3(instanceMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`})
+ // Keep cool half-tones on the cyan side of pearl.
+ c.g=max(c.g,min(c.r,c.b)*1.03);
+ gl_FragColor=vec4(air(c,W),1.);}`,{uniforms:{glyphs:{value:tex},woke:{value:-1},crest:{value:new V()}},vert:keyVert})
  const meshes=[]
  for(const [list,seg] of [[near,2],[far,1]]){
   const g=new RoundedBoxGeometry(1.49,1.05,1.49,seg,.13),o=new T.InstancedMesh(g,mat,list.length),a=new T.Object3D()
@@ -60,6 +104,36 @@ function terminal(p){
   list.forEach(([x,y,z,r,s],j)=>{a.position.set(x,y,z);a.rotation.set(r,0,0);a.scale.setScalar(s);a.updateMatrix();o.setMatrixAt(j,a.matrix)})
   o.computeBoundingSphere();o.boundingSphere.radius+=3;p.add(o);meshes.push(o)
  }
+ // A turned pearl switch hangs from each of the detached caps, sharing its displacement.
+ const loose=far.filter(([x,y,z,a,s])=>s>1.52&&y>9)
+ const stem=new T.LatheGeometry([[0,-.96],[.13,-.94],[.17,-.87],[.145,-.8],[.13,-.68],[.28,-.58],[.31,-.51]].map(v=>new T.Vector2(...v)),12)
+ const switchMat=paint(`void main(){
+  vec3 n=normalize(N);
+  vec3 c=mix(CYAN,PEARL,.53+.4*n.y+.07*cos(P.y*56.));
+  c*=.74+.26*n.x;c+=FOAM*.4*smoothstep(.8,.96,-P.y);
+  gl_FragColor=vec4(air(mix(c,shine(c)*.56,night),W),1.);
+ }`,{vert:keyVert,uniforms:mat.uniforms})
+ const stems=new T.InstancedMesh(stem,switchMat,loose.length),axis=new T.Object3D()
+ loose.forEach(([x,y,z,a,s],j)=>{axis.position.set(x,y,z);axis.rotation.x=a;axis.scale.setScalar(s);axis.updateMatrix();stems.setMatrixAt(j,axis.matrix)})
+ stems.computeBoundingSphere();stems.boundingSphere.radius+=3;p.add(stems)
+ // The unravelling edge is still strung through its last few switches.
+ const silkwork=[],knots=[]
+ for(const k of [6,10,14,17]){
+  let last
+  for(const cap of cols[k].slice(41)){
+   if(cap.n<0)continue
+   if(last){
+    const from=last,len=cap.z-from.z
+    if(len>5){
+     const path=u=>[mix(from.x,cap.x,u)+sin(pi*u)*(1.8+k*.24),mix(from.y,cap.y,u)-sin(pi*u)*len*.31,mix(from.z,cap.z,u)]
+     strand(silkwork,path,36,.054,{tone:.9,phase:k*.19})
+     for(const u of [.31,.47,.53,.69])knots.push([...path(u),u===.47?.26:.12])
+    }
+   }
+   last=cap
+  }
+ }
+ if(knots.length){threads(p,silkwork,{pulse:.09});beads(p,knots.length,j=>knots[j])}
  const r=rng(12);beads(p,150,j=>{const u=r(),a=r();return [mix(2,40,u)+r()*4,mix(14,25,u)-a*a*15+r()*3,-24-r()*10+a*7,.07+r()**4*.62]})
  return {cols,meshes,mat}
 }
@@ -77,47 +151,124 @@ function archive(p){
   x+=(3.6*bend+inside*5.)*exp(-j*.23);
   return vec3(h*x,-.5+s.y*(24.-.62*j+2.6*sin(s.x*3.+j*.18)),z-.6*bend);
  }`
- const picture=`vec3 still(vec2 q,float a){
-  float y=q.y+.022,sea=1.-smoothstep(-.003,.003,y);
-  float ripple=sea*(noise(vec3(q.x*24.,.34/(abs(y)+.009),a))-.5);
-  vec2 d=vec2(q.x-.22*sin(a)+.094*ripple,abs(y)-.115+.12*ripple);
-  vec3 c=mix(CREAM*1.04,mix(CYAN,ORBITAL,.67),smoothstep(.0,.41,abs(y)+ripple*.09));
-  c=mix(c,APRICOT*1.38,.55*exp(-abs(y)*11.));
-  c+=IVORY*(.36*exp(-dot(d,d)*62.)+1.6*(1.-smoothstep(.054,.058,length(d))));
-  return c*(1.-sea*(.32-.28*ripple))+CREAM*.17*noise(vec3(q.x*6.,q.y*25.,a));
+ // The same little archipelago fills the eye when the reader steps through a print.
+ const picture=ENGRAVE+`vec3 still(vec2 q,float a){
+  float y=q.y+.022+.053*sin(a*3.),px=max(.0006,fwidth(y));
+  float sea=1.-smoothstep(-px,px,y),k=max(0.,-y);
+  float wave=noise(vec3(q.x*19.,sqrt(k+.008)*100.,a))-.5;
+  float rip=wave*sea*smoothstep(.0,.08,k);
+  float x=q.x+.056*rip,h=abs(y)+.07*rip;
+  float sun=.42*sin(2.3*a),alt=.14+.083*sin(a*4.);
+  vec2 d=vec2(x-sun,h-alt);
+  vec3 c=mix(CREAM*1.12,mix(CYAN,ORBITAL,.62+.24*sin(a)),smoothstep(.0,.42,h));
+  c=mix(c,APRICOT*1.36,.52*exp(-h*12.));
+  c+=CREAM*.17*noise(vec3(x*4.,h*22.,a));
+  float radius=.055+.028*cos(a*4.),r=length(d)-radius;
+  c+=IVORY*(.34*exp(-dot(d,d)*45.)+1.5*(1.-smoothstep(-px,px,r)));
+  c+=CREAM*.26*hair(r-.017,.18);
+  // A pair of receding headlands and their broken reflections.
+  for(int j=0;j<2;j++){
+   float z=float(j),u=x+.46*sin(a*5.+z*3.+1.9);
+   float crag=.66*noise(vec3(x*12.+a*4.,z*8.,a))+.24*noise(vec3(x*52.,a,z));
+   float ridge=(.036+.14*crag)*exp(-sq(u*(3.7+z*2.)))-.02-.015*z;
+   c=mix(c,mix(CYAN,ORBITAL,.18+.59*z)*(.84+crag*.3),(.64+.3*z)*(1.-smoothstep(-px,px,h-ridge)));
+  }
+  float path=x-sun-.32*sqrt(k)*sin(19.*k+a);
+  float light=exp(-sq(path/(.018+.25*k)));
+  c*=1.-sea*(.36-.38*rip);
+  c+=CREAM*sea*light*(.21+1.16*smoothstep(.04,.31,wave));
+  return c+IVORY*.26*hair(y,.26);
  }`
- const mat=paint(picture+`varying vec2 s;varying float id;uniform float release;
+ const mat=paint(picture+`varying vec3 viewPage;varying vec2 s;varying float id;uniform float release;
  float box2(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
  void main(){
   bool gate=id<0.;float rows=gate?1.:3.,row=floor(s.y*rows);
   vec2 q=vec2(s.x,fract(s.y*rows))-.5;
-  float d=box2(q,vec2(gate?.446:.434,.445),.029);
-  if(box2(vec2(abs(q.x)-.472,fract(q.y*8.)*.125-.0625),vec2(gate?.014:.009,.029),.006)<0.)discard;
+  float d=box2(q,vec2(gate?.436:.407,.422),.029);
+  float hole=box2(vec2(abs(q.x)-.472,fract(q.y*8.)*.125-.0625),vec2(gate?.014:.009,.029),.006);
+  float margin=.5-abs(q.x),end=.5-abs(q.y);
+  float w=max(.0001,fwidth(d)),detail=1.-smoothstep(.003,.019,w);
+  float fold=.5+.5*sin(s.x*4.+id*.42);
   vec3 paper=mix(BLUSH,IVORY,.45+.35*sin(s.x*4.+id*.42))*(.6+.5*s.y);
   if(gate)paper=mix(CORAL*1.35,PEARL,release);
-  vec3 c=mix(paper,still(q*vec2(gate?.825:2.88,1.),gate?0.:id*.29+row*.16),1.-smoothstep(-.002,.002,d));
-  c+=CREAM*.55*exp(-abs(d)*145.);
+  vec3 moon=mix(COBALT*.62,ORBITAL*1.25,fold*.45+s.y*.33+.22*smoothstep(.35,.5,abs(q.x)));
+  paper=mix(paper,shine(moon),night)+shine(CYAN)*(.58*night*(1.-night));
+  vec3 thread=mix(ORBITAL*.8,shine(CYAN)*.98,night);
+  // Ledger lines, crossed binding stitches and a watermark pressed into the gutter.
+  float rule=max(hair(d-.011,.26),hair(d-.018,.12));
+  float hem=margin-.012,loop=.004*cos(q.y*201.);
+  float stitch=max(hair(hem-loop,.18),hair(hem+loop,.18));
+  float stamp=guilloche(vec2((abs(q.x)-.444)*(gate?.83:2.86),q.y)/.084,10.,row);
+  float ledger=max(hair(end-.024,.18),hair(end-.046,.16))*smoothstep(.07,.1,margin);
+  paper=mix(paper,thread,detail*max(max(.62*rule,.64*stitch),max(.48*stamp,.31*ledger)));
+  float edge=max(hair(margin-.002,.47),hair(hole,.3));
+  paper+=mix(CREAM*.25,shine(CYAN),night)*(.72*edge+.36*exp(-abs(hole)*132.)+.4*exp(-margin*95.));
+  if(hole<0.)discard;
+  vec3 c=paper;
+  if(d<w){
+   // From arm’s length the emulsion opens into a panorama.
+   vec2 printUV=q*vec2(gate?.825:2.88,1.);
+   vec2 horizon=.53*vec2(atan(viewPage.x,max(abs(viewPage.z),.001)),atan(viewPage.y,length(viewPage.xz)));
+   float open=gate?0.:1.-smoothstep(1.4,4.,abs(viewPage.z));
+   vec3 image=still(mix(printUV,horizon,open),gate?0.:id*.87+row*1.37);
+   c=mix(paper,shine(image),1.-smoothstep(-w,w,d));
+  }
+  c+=shine(CREAM)*(.38*exp(-abs(d)*145.)+.23*hair(d,.42));
   gl_FragColor=vec4(air(c,W),1.);
- }`,{side:T.DoubleSide,uniforms:{reader,inside,release},vert:leaf+`varying vec3 W,N,P;varying vec2 s;varying float id;
- void main(){s=uv;P=position;N=normal;
+ }`,{side:T.DoubleSide,uniforms:{reader,inside,release},vert:leaf+`varying vec3 W,N,P,viewPage;varying vec2 s;varying float id;
+ void main(){s=uv;P=position;N=normal;viewPage=vec3(0.,0.,1.);
  #ifdef USE_INSTANCING
  id=float(gl_InstanceID);P=turn(s,id);
+ // Use one tangent plane for the entire print so a moon stays round through the bend.
+ vec3 start=turn(vec2(.12,.2),id),end=turn(vec2(.88,.2),id);
+ vec2 axis=normalize(end.xz-start.xz);
+ vec3 eye=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;
+ viewPage=vec3(dot(P.xz-eye.xz,axis),P.y-eye.y,dot(start.xz-eye.xz,vec2(-axis.y,axis.x)));
  #else
  id=-1.;
  #endif
  vec4 w=modelMatrix*vec4(P,1.);W=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`})
  const pages=new T.InstancedMesh(new T.PlaneGeometry(1,1,44,10),mat,22);pages.frustumCulled=false;p.add(pages)
  const gate=new T.Mesh(new T.PlaneGeometry(6.6,8),mat);gate.position.set(0,3.8,-18);p.add(gate)
+ // Silk markers hang over the lip of the photograph and curl out towards the reader.
+ for(const h of [-1,1]){
+  const length=h<0?3.6:1.75
+  silk(gate,surface((u,v)=>{
+   const a=5*u+h,w=(v-.5)*.24
+   return [h*(2.59+.42*u*u+.15*sin(a)*u)+w*cos(a*u),4.08-u*length+.15*abs(2*v-1)*u**8,.12+.5*u+w*sin(a*u)]
+  },40,4),{warm:h<0?.92:.28,alpha:.95,move:`
+   p.x+=s.x*s.x*.32*sin(5.*s.x+t*.62);
+   p.z+=s.x*.17*cos(8.*s.x-t*.54);`})
+ }
+ // The outermost edge of a leaf is extended to make an index tab.
+ const tabMat=paint(ENGRAVE+`varying vec2 s;varying float id;
+ void main(){
+  vec3 c=mix(CYAN,CREAM,.5+.46*sin(id*3.));
+  c=mix(c,shine(mix(ORBITAL,CYAN,.36)),night);
+  float seal=guilloche((s-.5)*vec2(2.5,4.),8.,id);
+  float hem=hair(min(s.y,1.-s.y)-.07,.2);
+  c=mix(c,shine(FOAM),.54*max(hem,seal));
+  gl_FragColor=vec4(air(c,W),1.);
+ }`,{side:T.DoubleSide,uniforms:{reader,inside},vert:leaf+`varying vec3 W,N,P;varying vec2 s;varying float id;
+ void main(){
+  id=float(gl_InstanceID)+2.;s=uv;
+  float y=.15+.061*floor(id*.5)+.055*(s.y-.5)*(1.-.24*pow(s.x,8.));
+  P=turn(vec2(1.,y),id);
+  P.z+=s.x*.86;P.x+=sign(P.x)*.18*sin(3.*s.x);
+  vec4 w=modelMatrix*vec4(P,1.);W=w.xyz;N=normal;gl_Position=projectionMatrix*viewMatrix*w;
+ }`})
+ const tabs=new T.InstancedMesh(new T.PlaneGeometry(1,1,10,3),tabMat,20)
+ tabs.frustumCulled=false;p.add(tabs)
  // Cursive loops follow the paper through the same bend.
  const writing=[]
  for(let j=0;j<2;j++)for(let k=0;k<6;k++){
   strand(writing,u=>{const a=u*tau*5,l=.035+.018*sin(k*13+a*.2)
-   return [.948+(.0028+.002*sin(a*.4+k))*sin(a)+.0015*sin(a*.2),(.063+k*.025+u*.021+l*.045*cos(a)),j]},55,.009,{tone:.04})
+   return [.939+(.0038+.002*sin(a*.4+k))*sin(a)+.0025*sin(a*.2),(.063+k*.025+u*.021+l*.045*cos(a)),j]},55,.014,{tone:.16})
  }
  const script=threads(p,writing),m=script.material
  Object.assign(m.uniforms,{reader,inside})
  m.vertexShader=leaf+m.vertexShader.replace('uniform float t;','').replace('vec4(a,1.)','vec4(turn(a.xy,a.z)+vec3((1.-2.*a.z)*.025,0.,0.),1.)').replace('vec4(b,1.)','vec4(turn(b.xy,b.z)+vec3((1.-2.*b.z)*.025,0.,0.),1.)')
- m.fragmentShader=m.fragmentShader.replace('a*=exp','a*=1.-smoothstep(1.1,2.4,r);a*=exp')
+ m.fragmentShader=m.fragmentShader.replace('a*=exp','a*=1.-smoothstep(3.,7.,r);a*=exp')
  script.frustumCulled=false
  return {reader,inside,release,gate,picture,script}
 }

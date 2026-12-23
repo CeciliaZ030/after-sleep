@@ -65,7 +65,7 @@ export default function archive({room,far,parts,player,carry,wake,awake,touch,so
   tick(t,dt,me){
    if(!me.here||dt===null)clear()
    reader.value.set(me.x,me.z)
-   script.visible=me.here&&Math.abs(me.z+3)<4
+   script.visible=me.here&&Math.abs(me.z+3)<8
    gate.visible=inside.value<1
    ageSeconds=awake[1]?dt===null?12:Math.min(12,ageSeconds+dt):0
    release.value=ss(0,2,ageSeconds);birds.visible=awake[1];age.value=ageSeconds
