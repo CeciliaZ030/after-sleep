@@ -23,39 +23,45 @@ function terminal(p){
  const c=glyphs.getContext('2d');c.fillStyle='#000';c.fillRect(0,0,512,512);c.fillStyle='#fff';c.font='500 62px Body,Geist,sans-serif';c.textAlign='center';c.textBaseline='middle'
  const draw=()=>{c.fillStyle='#000';c.fillRect(0,0,512,512);c.fillStyle='#fff';'A F T E R S L P ⏎ 0 1 2 3 . / ⌘'.split(' ').forEach((s,j)=>c.fillText(s,64+128*(j%4),64+128*(j>>2)));tex.needsUpdate=true}
  const tex=new T.CanvasTexture(glyphs);tex.anisotropy=4;draw();document.fonts?.ready.then(draw)
- const near=[],far=[]
+ const near=[],far=[],cols={}
  for(let k=-17;k<=17;k++){
   const height=(j)=>.09+.17*cos(k*.59+j*.37)+max(0,abs(k)-4)*(.312+.18*sin(j*.59+k))
-  for(let j=0;j<25;j++)near.push([1.59*k,height(j),6.4-1.59*j,0,1,(k*7+j*3+170)%16])
+  const col=cols[k]=[];for(let j=0;j<25;j++){col.push({x:1.59*k,y:height(j),z:6.4-1.59*j,a:0,s:1,m:0,n:near.length});near.push([1.59*k,height(j),6.4-1.59*j,0,1,(k*7+j*3+170)%16])}
   const u=ss(-19,13,k),R=mix(24,12.2,u),lim=mix(.62,3.75,u)
   let z=6.4-1.59*24,y=height(24),a=0,x=1.59*k,sc=1
   for(let j=0;j<40;j++){
    sc=1+.034*j;const ds=1.59*sc;a=min(lim,a+ds/R*ss(0,7,j+1));z-=cos(a)*ds;y+=sin(a)*ds
-   if(a>=lim&&j>12&&(j-12)*.16*((k*k*7+j)%5)>.8)continue
+   const gone=a>=lim&&j>12&&(j-12)*.16*((k*k*7+j)%5)>.8;col.push({x:1.59*k*(1+.021*j)+max(0,j-14)*.12,y,z,a,s:sc,m:1,n:gone?-1:far.length})
+   if(gone)continue
    far.push([1.59*k*(1+.021*j)+max(0,j-14)*.12,y,z,a,sc,(k*5+j*11+340)%16])
   }
  }
- const mat=paint(`uniform sampler2D glyphs;varying vec3 O;varying float ch;void main(){vec3 v=normalize(cameraPosition-W),n=normalize(N);float z=clamp(dot(n,v),0.,1.),f=pow(1.-z,3.);
- float ao=mix(mix(.16,.82,smoothstep(1.2,6.,O.y)),1.,smoothstep(-.52,.42,P.y));float d=distance(O.xz,hand.xz)+max(0.,O.y-hand.y-3.);float h=exp(-d*d/11.);
+ const mat=paint(`uniform sampler2D glyphs;uniform float woke;uniform vec3 crest;varying float pressed;varying vec3 O;varying float ch;void main(){vec3 v=normalize(cameraPosition-W),n=normalize(N);float z=clamp(dot(n,v),0.,1.),f=pow(1.-z,3.);
+ float ao=mix(mix(.16,.82,smoothstep(1.2,6.,O.y)),1.,smoothstep(-.52,.42,P.y));float d=distance(O,hand-vec3(0.,.6,0.));float h=exp(-d*d/11.),rest=max(0.,t-pressed),kept=step(0.,pressed)*exp(-rest*.09);h=max(h,kept*exp(-rest*.22)*.9);
+ float ring=distance(O,crest)-woke*11.,front=woke<0.?0.:exp(-sq(ring*.34)),lit=woke<0.?0.:smoothstep(3.,-3.,ring);
  vec3 sh=light(n);float lum=dot(sh,vec3(.3,.5,.2)),id0=mod(floor(ch)*7.+3.,16.),up=smoothstep(1.5,27.,O.y+1.5*sin(id0*2.4));
  // The wave has a body colour. Pearl at the shore, cyan as it rises, orbital at the crest, a few blush keys all the way up.
  vec3 key=mix(PEARL,CYAN,smoothstep(.0,.38,up));key=mix(key,mix(ORBITAL,CYAN,.5)*1.2,smoothstep(.45,1.,up));key=mix(key,CYAN,step(12.5,id0)*(1.-up)*.9*(1.-smoothstep(.02,.4,h)));key=mix(key,mix(BLUSH,CORAL,.35)*(1.+.45*up),step(id0,1.5)*.9);
  vec3 c=(mix(vec3(lum),sh,.22*(1.-up))+.14*mix(vec3(1.),CYAN*1.6,.7)*(1.-smoothstep(.15,.8,lum)))*mix(key,key*CYAN*1.9,.6*(1.-up)*(1.-smoothstep(.2,.75,lum))*step(1.5,id0))*mix(1.25,1.75,up)*ao;c=mix(c,other(reflect(-v,n),1.6),(.07+.6*f)*ao);
  
  c=mix(c,CORAL*vec3(1.35,.95,.78)*(1.25-.25*smoothstep(-.5,.5,P.y)),h*.95);c+=vec3(1.7,.32,.13)*h*(1.-smoothstep(-.52,.05,P.y));
- if(P.y>.5){vec2 q=P.xz*vec2(1.,1.);float id=floor(ch);vec2 g=vec2(mod(id,4.),floor(id/4.));vec2 u=clamp(q/1.02+.5,0.02,.98);float a=texture2D(glyphs,(vec2(g.x+u.x,3.-g.y+1.-u.y))/4.).r;c=mix(c,mix(ORBITAL*.8,IVORY*3.2,h),a*mix(.72,1.,h));}
+ if(P.y>.5){vec2 q=P.xz*vec2(1.,1.);float id=floor(ch);vec2 g=vec2(mod(id,4.),floor(id/4.));vec2 u=clamp(q/1.02+.5,0.02,.98);float a=texture2D(glyphs,(vec2(g.x+u.x,3.-g.y+1.-u.y))/4.).r;c=mix(c,mix(ORBITAL*.8,IVORY*3.2,max(h,max(kept,lit*(.55+.45*sin(t*.9-O.y*.35+O.x*.2))))),a*mix(.72,1.,max(h,max(kept,lit))));}
  c+=IVORY*pow(max(dot(reflect(-v,n),normalize(as+vec3(0.,.35,0.))),0.),50.)*.5;
- gl_FragColor=vec4(air(c,W),1.);}`,{uniforms:{glyphs:{value:tex}},vert:`attribute float glyph;uniform float t;uniform vec3 hand;varying vec3 W,N,P,O;varying float ch;void main(){P=position;ch=glyph+.25;
+ c=mix(c,mix(CORAL*1.25,PEARL*1.3,smoothstep(0.,4.,woke)),front*.85);c+=PEARL*lit*.07;
+ gl_FragColor=vec4(air(c,W),1.);}`,{uniforms:{glyphs:{value:tex},woke:{value:-1},crest:{value:new V()}},vert:`attribute float glyph,born;varying float pressed;uniform float t,woke;uniform vec3 crest;uniform vec3 hand;varying vec3 W,N,P,O;varying float ch;void main(){P=position;ch=glyph+.25;pressed=born;
  vec4 o=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);O=o.xyz;vec4 l=instanceMatrix*vec4(position,1.);vec3 up=normalize(mat3(instanceMatrix)*vec3(0.,1.,0.));vec3 q=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
- l.xyz+=up*(.104*sin(q.x*.54+q.z*.42+q.y*.3+t)-.34*(1.-smoothstep(.22,2.1,distance(O.xz,hand.xz)))*step(O.y,hand.y+2.5));
+ l.xyz+=up*(.104*sin(q.x*.54+q.z*.42+q.y*.3+t)-.34*(1.-smoothstep(.22,2.1,distance(O,hand-vec3(0.,.6,0.)))));
+ if(woke>=0.){float r=distance(O,crest),q=r-woke*11.;l.xyz+=up*(1.3*exp(-q*q*.09)+.42*smoothstep(4.,-9.,q)*sin(r*.28-t*.85));}
  vec4 w=modelMatrix*l;W=w.xyz;N=mat3(modelMatrix)*mat3(instanceMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`})
+ const meshes=[]
  for(const [list,seg] of [[near,2],[far,1]]){
   const g=new RoundedBoxGeometry(1.49,1.05,1.49,seg,.13),o=new T.InstancedMesh(g,mat,list.length),a=new T.Object3D()
-  g.setAttribute('glyph',new T.InstancedBufferAttribute(new Float32Array(list.map(l=>l[5])),1))
+  g.setAttribute('glyph',new T.InstancedBufferAttribute(new Float32Array(list.map(l=>l[5])),1));const born=new T.InstancedBufferAttribute(new Float32Array(list.length).fill(-99),1);born.setUsage(T.DynamicDrawUsage);g.setAttribute('born',born)
   list.forEach(([x,y,z,r,s],j)=>{a.position.set(x,y,z);a.rotation.set(r,0,0);a.scale.setScalar(s);a.updateMatrix();o.setMatrixAt(j,a.matrix)})
-  o.computeBoundingSphere();o.boundingSphere.radius+=1;p.add(o)
+  o.computeBoundingSphere();o.boundingSphere.radius+=3;p.add(o);meshes.push(o)
  }
  const r=rng(12);beads(p,150,j=>{const u=r(),a=r();return [mix(2,40,u)+r()*4,mix(14,25,u)-a*a*15+r()*3,-24-r()*10+a*7,.07+r()**4*.62]})
+ return {cols,meshes,mat}
 }
 // 02 · VEIL. A book stands open. Every page kept one second of daylight.
 function archive(p,motions){

@@ -2,12 +2,15 @@
 // The js runs with: go(i) stand at shore i · at(i,x,y,z,yaw,pitch) put the person in room space · walk(seconds,{fwd,side,run,yaw,pitch}) · wait(seconds)
 // act() presses E · fly(i,x,y,z,yaw,pitch,lens) free camera in room space · snap() take a frame. Several snaps make one sheet. test.* is the game.
 // Yaw is relative to the shore. 0 looks inland, away from the lagoon. SwiftShader is slow: keep to about ten snaps and use small sizes.
-import {chromium} from 'playwright-core';import fs from 'fs';import path from 'path';import {execSync} from 'child_process';import {fileURLToPath} from 'url'
+import {chromium} from 'playwright-core';import fs from 'fs';import os from 'os';import path from 'path';import {execSync} from 'child_process';import {fileURLToPath} from 'url'
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')+'/',[,,out,js,w='800',h='450']=process.argv
 execSync('python3 build.py',{cwd:root,stdio:'pipe'})
 const tag='check-'+process.pid,src=fs.readFileSync(root+'main.js','utf8').replace('requestAnimationFrame(frame)\n}','}').replace(/requestAnimationFrame\(frame\)\s*$/,`window.test={T,frame,update,render,player,warp,atelier,cam,ren,scene,rooms,parts,life,tuned,found,keeps,forms,on,advance,touch,U,local,xyz,fly,rig,keys,toggleDirector,get prompt(){return prompt},get verb(){return $('verb').textContent},get carried(){return !!carrier},get clock(){return clock},set(k,v){({yaw:()=>yaw=v,pitch:()=>pitch=v,beat:()=>beat=v,fresh:()=>fresh=v,clock:()=>clock=time.value=v,seam:()=>{opening=0;seam.value.x=v},balcony:()=>balcony=v})[k]()},hold(k,d){keys[k]=d}}`)
 if(!src.includes('window.test'))throw Error('hook')
 const safe=f=>fs.readFileSync(root+f,'utf8').replaceAll('</script','<\\/script')
+// Three cameras at a time on one machine. Others wait their turn.
+const slots=[0,1,2].map(k=>path.join(os.tmpdir(),'after-sleep-look-'+k)),alive=p=>{try{process.kill(p,0);return true}catch{return false}};let slot
+for(;;){slot=slots.find(f=>{try{fs.writeFileSync(f,String(process.pid),{flag:'wx'});return true}catch{const p=+(fs.existsSync(f)&&fs.readFileSync(f,'utf8'));if(p&&!alive(p))fs.rmSync(f,{force:true});return false}});if(slot)break;await new Promise(r=>setTimeout(r,700))}
 let b;try{
  fs.writeFileSync(root+tag+'.js',src);execSync(`node_modules/.bin/esbuild ${tag}.js --bundle --minify --outfile=${tag}-b.js`,{cwd:root,stdio:'pipe'})
  fs.writeFileSync(root+tag+'.html',fs.readFileSync(root+'After-Sleep-Phase-III.html','utf8').split(safe('game.js')).join(safe(tag+'-b.js')))
@@ -31,4 +34,4 @@ let b;try{
  const files=shots.shots.map((s,j)=>{const f=shots.shots.length>1?out.replace(/(\.\w+)$/,`-${j}$1`):out;fs.writeFileSync(f,Buffer.from(s.split(',')[1],'base64'));return f})
  if(files.length>1){try{execSync(`montage ${files.join(' ')} -tile ${files.length>4?3:2}x -geometry +4+4 ${out}`)}catch{}}
  console.log('saved',out,files.length,'frames')
-}finally{await b?.close();for(const e of ['.js','-b.js','.html'])fs.rmSync(root+tag+e,{force:true})}
+}finally{await b?.close();fs.rmSync(slot,{force:true});for(const e of ['.js','-b.js','.html'])fs.rmSync(root+tag+e,{force:true})}
