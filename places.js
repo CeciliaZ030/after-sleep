@@ -86,21 +86,47 @@ function archive(p,motions){
  const list=[];for(let k=0;k<7;k++)strand(list,u=>[.22*cos(k*tau/7),u*24-1,.22*sin(k*tau/7)],2,.05,{tone:.9});threads(book,list)
 }
 // 03 · ORBIT. An instrument wide enough to hold an evening. Outside it is already morning.
-function observatory(p,motions){
- const g=new T.Group();p.add(g);g.position.set(9,11,-47);g.rotation.set(.1,-.3,0)
- const engraved=paint(`void main(){vec3 v=normalize(cameraPosition-W),n=normalize(N);float z=clamp(dot(n,v),0.,1.),f=pow(1.-z,3.);vec3 c=light(n);float a=atan(P.z,P.x)/6.2831853,r=length(P.xz);
- float e=fwidth(a)*720.+1e-4,m=abs(fract(a*720.)-.5);float face=(r-24.6)/3.4;float major=step(.5,1.-step(.02,abs(fract(a*72.+.5)-.5)));
- float tick=(1.-smoothstep(.10,.10+e,.5-m))*step(face,.24+.16*major)*(1.-smoothstep(.2,.6,e));c=mix(c,COBALT*.7,tick*.75);
- for(int i=0;i<4;i++){float q=.46+float(i)*.12;c=mix(c,COBALT*.8,(1.-smoothstep(.0,fwidth(face)*1.2,abs(face-q)-.003))*.5);}
- c=mix(c,other(reflect(-v,n),1.5),.1+.7*f);c+=IVORY*pow(max(dot(reflect(-v,n),as),0.),40.)*.8;gl_FragColor=vec4(air(c,W),1.);}`)
- const ringMesh=new T.Mesh(band(26.3,3.4,2.2,320),engraved);ringMesh.rotation.x=pi/2;g.add(ringMesh)
- door(g,new T.CircleGeometry(24.8,160),6,{az:2*pi/4})
- const arm=new T.Group();g.add(arm);const thin=new T.Mesh(band(30.6,.34,.34,320),chrome);thin.rotation.x=pi/2;arm.add(thin);arm.rotation.set(.5,.72,0)
- const list=[];for(let k=0;k<34;k++)strand(list,ring(0,0,.3,8.2+k*.23+(k>20?.9:0),0,0),150,.018,{tone:.9,alpha:k%6?.42:.95});for(let k=0;k<12;k++){const a=k*tau/12;list.push([8.2*cos(a),8.2*sin(a),.3,24.6*cos(a),24.6*sin(a),.3,.02,0,.8,.4])}
- const fine=threads(g,list,{gain:.8});fine.renderOrder=4
- const moon=pearl(g,0,0,7,4.6),mate=pearl(g,0,0,8,1.1,chrome)
- motions.push(t=>{const a=.9+t*.045;moon.position.set(16.5*cos(a),4+9.5*sin(a),6.5+3*sin(a*.7));mate.position.set(16.5*cos(a+.62),4+9.5*sin(a+.62),9);arm.rotation.z=t*.02;fine.rotation.z=-t*.011})
- beads(p,72,j=>{const a=j*tau/72;return [16*cos(a),.12,-13+16*sin(a),j%6?.05:.17]})
+function observatory(p){
+ const dial=new T.Group();p.add(dial);dial.position.set(0,22.25,-32);dial.rotation.x=-.29
+ const engraved=paint(`uniform float shadow;
+ void main(){
+  vec3 n=normalize(N),v=normalize(cameraPosition-W);
+  float a=atan(P.z,P.x),r=length(P.xz)-16.8;
+  vec3 c=mix(PEARL,light(n),.68);
+  float unit=a*57.29578,w=max(.001,fwidth(unit)),k=floor(unit+.5);
+  float major=step(mod(k,10.),.1),halfway=step(mod(k,5.),.1);
+  float u=abs(unit-k),d=abs(r-.82);
+  float tick=(1.-smoothstep(.032,.032+w,u))*(1.-smoothstep(.27,.29,d-.21*halfway-.25*major));
+  float dotMark=length(vec2((r-1.89)*.92,u*.317));
+  tick=max(tick,major*(1.-smoothstep(.066,.066+fwidth(r),dotMark)));
+  float s=abs(sin((a-shadow)*.5))*37.;
+  c=mix(c,COBALT,tick*(1.-smoothstep(.23,.94,w))*.92);
+  c=mix(c,ORBITAL,.62*exp(-s*2.)+.36*exp(-s*26.));
+  c=mix(c,other(reflect(-v,n),2.),.07+.55*pow(1.-abs(dot(v,n)),3.));
+  gl_FragColor=vec4(air(c,W),1.);
+ }`,{uniforms:{shadow:{value:0}}})
+ const rim=new T.Mesh(band(18.25,2.9,1.4,384),engraved);rim.rotation.x=pi/2;dial.add(rim)
+ const dusk=door(dial,new T.CircleGeometry(16.9,160),0,{az:pi/2,bend:.18,up:-.35})
+ dusk.material.uniforms.dk.value.w=0
+ const lip=new T.Mesh(band(19.86,.19,.3,320),chrome);lip.rotation.x=pi/2;dial.add(lip)
+ const moon=pearl(dial,0,0,3.1,1.65)
+ const sun=new T.Mesh(new T.PlaneGeometry(33,33),paint(`uniform float cover;
+ void main(){
+  float r=length(P.xy),a=atan(P.y,P.x);
+  float flare=.18*sin(a*7.+t*.22)+.09*sin(a*13.-t*.32)+.08*sin(a*29.)+.05*sin(a*59.-t*.15);
+  float q=max(0.,r-5.),b=q*(1.+flare*cover);
+  vec3 c=mix(IVORY,BLUSH,smoothstep(0.,1.4,b));
+  c=mix(c,CORAL,smoothstep(.8,2.7,b));
+  c=mix(c,CREAM,smoothstep(3.,8.,b));
+  float alpha=exp(-b*mix(1.35,.31,cover));
+  c=mix(c,mix(ORBITAL,FOAM,smoothstep(-5.,9.,P.y+.6*P.x)),1.-smoothstep(4.76*cover,5.*cover+.001,r));
+  c+=IVORY*cover*.35*exp(-sq((r-5.)*2.));
+  c=mix(c,BLUSH,.32*cover*exp(-sq((b-3.8)*1.6)));
+  c.g*=1.+.65*alpha*(1.-alpha);
+  gl_FragColor=vec4(c,alpha*(1.-smoothstep(13.,16.,r)));
+ }`,{transparent:true,depthWrite:false,uniforms:{cover:{value:0}}}))
+ dial.add(sun);sun.position.z=.2
+ return {dial,moon,sun,engraved}
 }
 // 04 · PEARL. One drop is about to fall. The whole morning is inside it, upside down.
 function garden(p,motions){
@@ -174,21 +200,24 @@ function cathedral(p,motions){
  strand(ribs,u=>[0,1.8+u*14.8,-8],8,.026,{tone:1});threads(p,ribs,{sway:[.012,.8,2,0]});beads(p,pearls.length,j=>pearls[j])
 }
 // 08 · HORIZON. A pearl rises half out of the sea, and the sea completes it. It is an eye, opening. The door is its pupil.
-function waiting(p,motions,{player}){
+function waiting(p){
  const path=j=>[j<13?0:sin((j-12)*.12)*5,max(0,j-12)*.58,6-j*2.34]
- boxes(p,58,porcelain,(o,j)=>{const [x,y,z]=path(j);o.position.set(x,y-.11,z);o.scale.set(7,.2,2.06)})
+ boxes(p,19,porcelain,(o,j)=>{const [x,y,z]=path(j);o.position.set(x,y-.11,z);o.scale.set(7,.2,2.06)})
  const rail=[],beadsAt=[]
- for(const d of [-1,1])for(let k=0;k<14;k++){const a=path(k*4),b=path(k*4+4),A=[a[0]+d*3.4,a[1]+1.25,a[2]],B=[b[0]+d*3.4,b[1]+1.25,b[2]];rail.push([A[0],A[1],A[2],A[0],a[1],A[2],.035,0,.9,1]);const f=u=>[mix(A[0],B[0],u),mix(A[1],B[1],u)-1.9*u*(1-u),mix(A[2],B[2],u)];strand(rail,f,14,.022,{tone:.9});beadsAt.push([...A,.15]);for(let q=1;q<14;q++)beadsAt.push([...f(q/14),.04])}
+ for(const d of [-1,1])for(let k=0;k<4;k++){const a=path(k*4),b=path(k*4+4),A=[a[0]+d*3.4,a[1]+1.25,a[2]],B=[b[0]+d*3.4,b[1]+1.25,b[2]];rail.push([A[0],A[1],A[2],A[0],a[1],A[2],.035,0,.9,1]);const f=u=>[mix(A[0],B[0],u),mix(A[1],B[1],u)-1.9*u*(1-u),mix(A[2],B[2],u)];strand(rail,f,14,.022,{tone:.9});beadsAt.push([...A,.15]);for(let q=1;q<14;q++)beadsAt.push([...f(q/14),.04])}
  threads(p,rail);beads(p,beadsAt.length,j=>beadsAt[j])
- const sun=new T.Mesh(new T.SphereGeometry(1,220,140),paint(`void main(){vec3 v=normalize(cameraPosition-W),n=normalize(N);float z=clamp(dot(n,v),0.,1.);float h=n.y+.02*fbm(n*9.);
-  vec3 sd=normalize(vec3(as.x,.3,as.z));float side=1.+dot(n,sd);
-  vec3 c=mix(mix(ORBITAL,CYAN,.5),PEARL*1.1,smoothstep(.62,1.06,side+.16*dot(n,normalize(vec3(-sd.z,0.,sd.x))*-1.)));c=mix(BLUSH*.95,c,smoothstep(.62,.80,h));c=mix(c,CORAL*.95,.28*exp(-sq((h-.655)*16.)));c*=.94+.1*sin(h*90.+fbm(n*14.)*5.)*smoothstep(1.,.5,h);
-  c=mix(c,IVORY*2.4,pow(1.-z,7.));c=mix(here(normalize(vec3(-v.x,.03,-v.z)),2.),c,smoothstep(-3.,20.,W.y)*.62+.38);gl_FragColor=vec4(c,1.);}`))
- sun.scale.setScalar(150);sun.position.set(20,-160,-270);p.add(sun);sun.frustumCulled=false
- motions.push((t,dt)=>{const h=U.hand.value,d=hypot(h.x-p.position.x,h.z-p.position.z),g=1-ss(26,58,d);sun.visible=p.visible&&g>.01;sun.position.y=mix(-162,-92,g)})
+ const iris=pearl(p,3.3,-2.25,-68,25)
+ const lid=pearl(p,3.3,-2.25,-43,10);lid.scale.y=7.4
+ const light=pearl(p,0,-2,0,.17,coral)
+ const pool=new T.Mesh(new T.PlaneGeometry(14,14),paint(`void main(){
+  float r=length(P.xy);
+  gl_FragColor=vec4(mix(BLUSH,CORAL,smoothstep(0.,2.,r)),.74*exp(-r*.64));
+ }`,{transparent:true,depthWrite:false,side:T.DoubleSide}))
+ pool.rotation.x=-pi/2;light.add(pool)
  const gate=new T.Group();gate.position.set(3.3,5.82,-36);p.add(gate)
  door(gate,new T.CircleGeometry(3.05,96),0,{bend:.9,up:.16});const frame=new T.Mesh(band(3.22,.3,.5,160),nacre);frame.rotation.x=pi/2;gate.add(frame)
  const halo=[];for(let k=0;k<9;k++)strand(halo,ring(0,0,-.2-k*.12,3.6+k*.14),110,.016,{tone:.95,alpha:.9-k*.08});threads(gate,halo)
+ return {iris,lid,light}
 }
 export const build=[terminal,archive,observatory,garden,exchange,pool,cathedral,waiting]
 export {silk,lace,doily,door,threads,strand,ring,surface,nacre,chrome,porcelain,ink,coral,dew,skin,paint,sphere,small,rng,ss,mix}

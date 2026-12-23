@@ -383,10 +383,10 @@ function advance(){
  player.set(4.43*sin(a),balcony?21.38:2.63,-4.43*cos(a));resetKeys();note(392);note(balcony?784:196,.23);return
  }
  if(sideQuest){touch(secrets[current].position);keeps[current]=true;note(notes[current]*1.5);note(notes[current]*2,.21);toast(discoveries[current]);chart();return}
+ if(offer){offer.act();return}
  if(current===7&&found.every(Boolean)){
  finished=true;home=true;touch(beacons[7].getWorldPosition(new V()));unlock();resetKeys();$('end').showModal();let t=0;notes.forEach((n,j)=>{note(n,t);note(j<4?196:146.83,t,.095);t+=[.48,.48,.72,.9,.48,.48,.78,1][j]});return
  }
- if(offer){offer.act();return}
  touch(beacons[current].getWorldPosition(new V()));found[current]=true;note(notes[current]);refresh();toast(words[current]+(found.every(Boolean)?'   ✦   Play the lullaby at Gate 08.':''))
 }
 $('end').addEventListener('cancel',()=>{finished=false})
@@ -432,13 +432,17 @@ $('pad').onlostpointercapture=()=>{stick=[0,0];$('knob').style.transform=''}
 function nearest(x,z){return (Math.round(Math.atan2(x,-z)/arc)+8)%8}
 function valid(x,z){
  if(balcony)return hypot(x,z)>2.46&&hypot(x,z)<(tuned.every(Boolean)?18:5.63)
- if(hypot(x,z)>146||hypot(x,z)<3.36)return false
+ if(hypot(x,z)>146){
+  const [a,b]=local(7,x,z)
+  return life.lives[7].walkable(a,b)
+ }
+ if(hypot(x,z)<3.36)return false
  return true
 }
 function open(x,z){if(!valid(x,z))return false;if(hypot(x,z)<32||balcony)return true;const i=nearest(x,z),[a,b]=local(i,x,z);return !life.wall(i,a,b,player.y-2.24)}
 const keeps=Array(8).fill(false)
 let home=false,balcony=false,lift=false,jump=0,velocity=0,sideQuest=false,swim=false,passage=-1
-function hop(){if(direct)return;if(jump<.001&&!swim){velocity=6.3;jump=.012}}
+function hop(){if(direct)return;if(carrier?.jump){carrier.jump();return}if(jump<.001&&!swim){velocity=6.3;jump=.012}}
 
 function drawChart(c,s,large){
  c.fillStyle='#274471';c.fillRect(-300,-300,600,600);c.drawImage(mapBase,-extent,-extent,extent*2,extent*2)
@@ -489,12 +493,12 @@ function coastUpdate(i,x,z,dt){
  stage.visible=r<91
  studio=r<32
  near=studio&&!balcony?forms.findIndex(({p})=>hypot(player.x-p.position.x,player.z-p.position.z)<6.57):-1
- $('num').textContent=studio?'09':'0'+(i+1);const hh=HOURS[studio?8:i].clock+(home?'':'  over  '+HOURS[studio?5:(i+4)%8].clock);if($('hour').textContent!==hh)$('hour').textContent=hh
+ $('num').textContent=studio?'09':'0'+(i+1);const hh=life.lives[7].dawn===1?HOURS[7].clock:HOURS[studio?8:i].clock+(home?'':'  over  '+HOURS[studio?5:(i+4)%8].clock);if($('hour').textContent!==hh)$('hour').textContent=hh
  const title=balcony?(tuned.every(Boolean)?'The Choir':'Apogee'):r<6?'The Axis':studio?'The Atelier':swim?'Open Water':r<82?'The Lagoon':names[i]
  if($('title').textContent!==title){$('title').textContent=title;announce()}
  hand.set(player.x,player.y-2.24+jump+.35,player.z)
  if(!jump&&!swim&&stepLast.distanceTo(hand)>1.5){const q=hand.clone().sub(stepLast);q.y=0;q.setLength(q.length()<4?2.6:0).add(hand);stepLast.copy(hand);steps6[stepAt++%6].set(q.x,underfoot(q.x,q.z)+.03,q.z,clock)}
- hourAt(player.x,player.z,jumpHour?null:dt,agreed(),pick);
+ hourAt(player.x,player.z,jumpHour?null:dt,agreed(),pick,life.lives[7].dawn);
  motions.forEach(f=>f(clock,jumpHour?null:dt));life.tick(clock,jumpHour?null:dt,i,player.y-2.24+jump);jumpHour=false;score(dt)
 }
 
@@ -522,10 +526,10 @@ if(!ride)cam.position.y+=len*.025*Math.sin(steps)
  dome.position.copy(cam.position)
  beacons.forEach((o,k)=>{o.position.y=pos[k][1]+Math.sin(clock*1.68)*.104;o.lookAt(cam.position);o.scale.setScalar(found[k]?.46:1)})
  const note8=Math.hypot(x-u,z-w)<[3.8,3.6,2.82,3.24,3.09,3.06,3.47,3.04][i]&&!carrier
- offer=near>=0||passage>=0||lift||sideQuest||note8||carrier||hypot(player.x,player.z)<32?null:life.prompt(i,x,player.y-2.24,z)
- prompt=!carrier&&(near>=0||passage>=0||lift||sideQuest||note8||!!offer)
+ offer=carrier?carrier.offer?.():near>=0||passage>=0||lift||sideQuest||note8||hypot(player.x,player.z)<32?null:life.prompt(i,x,player.y-2.24,z)
+ prompt=!!offer||!carrier&&(near>=0||passage>=0||lift||sideQuest||note8)
  $('act').hidden=!prompt
- if(prompt)$('verb').textContent=near>=0?(tuned[near]?'Release ':'Tune ')+formNames[near]:passage>=0?'Cross to '+names[passage]:lift?(balcony?'Descend':'Ascend'):sideQuest?(keeps[i]?'Recall keepsake':'Take keepsake'):offer?offer.verb:i===7&&found.every(Boolean)?'Play the lullaby':found[i]?'Replay note':verbs[i]
+ if(prompt)$('verb').textContent=carrier?offer.verb:near>=0?(tuned[near]?'Release ':'Tune ')+formNames[near]:passage>=0?'Cross to '+names[passage]:lift?(balcony?'Descend':'Ascend'):sideQuest?(keeps[i]?'Recall keepsake':'Take keepsake'):offer?offer.verb:i===7&&found.every(Boolean)?'Play the lullaby':found[i]?'Replay note':verbs[i]
  const goal=found.every(Boolean)?7:found[i]?Array.from({length:8},(_,j)=>(j+i+1)%8).find(k=>!found[k]):i
  const [gx,gz]=xyz(goal,pos[goal][0],pos[goal][2]),a=Math.atan2(gx-player.x,player.z-gz)+yaw
  $('bearing').style.transform='rotate('+a+'rad)'
@@ -594,7 +598,7 @@ function viewFrom(pos,y,p,dt=null){
  rooms.forEach((o,j)=>{let d=hypot(pos.x-o.position.x,pos.z-o.position.z);o.visible=d<121})
  water.visible=rooms[5].visible&&pos.distanceTo(rooms[5].position)<54
  beacons.forEach(o=>o.visible=false);secrets.forEach(o=>o.visible=false)
- hourAt(pos.x,pos.z,jumpHour?null:dt,+(canticle.visible&&pos.y>18||home),pick)
+ hourAt(pos.x,pos.z,jumpHour?null:dt,+(canticle.visible&&pos.y>18||home),pick,life.lives[7].dawn)
  motions.forEach(f=>f(clock,jumpHour?null:dt));life.tick(clock,jumpHour?null:dt,-1,-99);jumpHour=false
 }
 function fly(dt){
