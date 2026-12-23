@@ -5,23 +5,28 @@ const X=-5.4,Z=-17.4,ease=(a,b,t)=>T.MathUtils.smoothstep((t-a)/(b-a),0,1)
 
 // Each petal unfolds about its own hinge. All five share one root and one clock.
 function flowers(parent,roots,age,giant=false){
- const n=roots.length,o=new T.Object3D(),g=surface((u,v)=>[u*2-1,.5-.5*cos(v*PI),0],giant?10:2,giant?16:5)
+ const n=roots.length,each=giant?17:5,o=new T.Object3D(),g=surface((u,v)=>[u*2-1,.5-.5*cos(v*PI),0],giant?22:4,giant?26:7)
  const petals=new T.InstancedMesh(g,paint(`varying float hue;void main(){
   vec3 n=normalize(cross(dFdx(W),dFdy(W)));
   vec3 dye=mix(CORAL,BLUSH,smoothstep(.12,.6,hue));dye=mix(dye,PEARL,smoothstep(.64,.84,hue));
   vec3 c=mix(dye*.42,dye*1.14,smoothstep(0.,.85,P.y))*(.72+.4*abs(n.y));
-  c+=IVORY*(.32*pow(P.y,4.)+.18*pow(abs(P.x),3.));
+  // Thin as skin. Veins run to the rim, and the sun comes through.
+  float vein=pow(.5+.5*cos(P.x*(20.+9.*P.y)),9.)*smoothstep(.1,.5,P.y)*(1.-P.y);
+  c=mix(c,dye*1.32+here(normalize(W-cameraPosition),2.)*.3,.44*smoothstep(.2,.95,P.y));c-=dye*vein*.13;
+  c+=IVORY*(.34*pow(P.y,5.)+.3*pow(abs(P.x),6.)*P.y);
   gl_FragColor=vec4(air(c,W),1.);}`,{side:T.DoubleSide,uniforms:{age},vert:`
-  attribute vec4 bud;uniform float age,t;varying float hue;varying vec3 W,N,P;
+  attribute vec4 bud;attribute float ply;uniform float age,t;varying float hue;varying vec3 W,N,P;
   void main(){
    P=position;hue=bud.z;float v=P.y,x=P.x,k=smoothstep(0.,1.,(age-bud.x)/bud.y);
    float rise=smoothstep(0.,bud.y*.55,age-bud.x);
-   float a=.16+k*(1.18+.19*sin(instanceMatrix[3].x+t*.57)+.26*v);
-   float w=sqrt(max(0.,1.-pow(abs(v*2.-1.),2.6)));
+   float a=.16-.05*ply+k*(1.18-.36*ply+.19*sin(instanceMatrix[3].x+t*.57)+.26*v);
+   float w=sqrt(max(0.,1.-pow(abs(v*1.86-.86),2.8)))*(1.-.16*ply);
    vec3 l=vec3(x*w*(.15+.32*k),v*cos(a)+.11*x*x*w,.06+v*sin(a));
+   // The rim is longer than the petal, so it ruffles.
+   float rim=k*v*v*v;l.y+=rim*.05*sin(x*11.+bud.z*40.+instanceMatrix[0].x*9.);l.z+=rim*.045*cos(x*13.+instanceMatrix[0].z*7.+t*.5);
    vec4 b=instanceMatrix[3];vec4 p=modelMatrix*vec4(b.xyz-vec3(0.,bud.w*(1.-rise),0.)+mat3(instanceMatrix)*l*rise,1.);
-   W=p.xyz;N=normal;gl_Position=projectionMatrix*viewMatrix*p;}`}),5*n)
- const buds=[],growth=[]
+   W=p.xyz;N=normal;gl_Position=projectionMatrix*viewMatrix*p;}`}),each*n)
+ const buds=[],growth=[],plies=[]
  function grow(material){
   const {uniforms,fragmentShader,vertexShader,side}=material
   const m=new T.ShaderMaterial({uniforms:{...uniforms,age},fragmentShader,vertexShader,side})
@@ -31,14 +36,21 @@ function flowers(parent,roots,age,giant=false){
   return m
  }
  const cores=new T.InstancedMesh(new T.SphereGeometry(.19,giant?24:6,giant?16:4),grow(orient),n)
- const stems=new T.InstancedMesh(new T.CylinderGeometry(.026,.05,1,giant?12:4,1,true),grow(porcelain),n)
+ // Stems lean before they stand up.
+ const stalk=new T.CylinderGeometry(.022,.046,1,giant?14:4,giant?28:3,true),q=stalk.attributes.position
+ for(let j=0;j<q.count;j++)q.setX(j,q.getX(j)+(giant?.34:.2)*sin(PI*(q.getY(j)+.5))*(.75-q.getY(j)))
+ const stems=new T.InstancedMesh(stalk,grow(porcelain),n)
  roots.forEach(([x,y,z,s,h,a,tilt,hue,delay],j)=>{
   o.position.set(x,y+h/2,z);o.rotation.set(0,0,0);o.scale.set(s,h,s);o.updateMatrix();stems.setMatrixAt(j,o.matrix)
   o.position.y=y+h;o.scale.setScalar(s);o.updateMatrix();cores.setMatrixAt(j,o.matrix)
   growth.push(delay,giant?6:1.55,h)
-  for(let k=0;k<5;k++){o.rotation.set(tilt,a+k*PI*.4,.26*sin(j),'ZXY');o.updateMatrix();petals.setMatrixAt(j*5+k,o.matrix);buds.push(delay,giant?6:1.55,hue,h)}
+  for(let k=0;k<each;k++){
+   const ply=k<8&&giant?0:giant?(k<13?1:2):0,count=giant?[8,5,4][ply]:5
+   o.rotation.set(tilt,a+(k+ply*.5)*2*PI/count,.26*sin(j),'ZXY');o.scale.setScalar(s*[1,.8,.52][ply]);o.updateMatrix()
+   petals.setMatrixAt(j*each+k,o.matrix);buds.push(delay+ply*.7,giant?6:1.55,giant?hue+.17*ply:hue,h);plies.push(ply)
+  }
  })
- g.setAttribute('bud',new T.InstancedBufferAttribute(new Float32Array(buds),4))
+ g.setAttribute('ply',new T.InstancedBufferAttribute(new Float32Array(plies),1));g.setAttribute('bud',new T.InstancedBufferAttribute(new Float32Array(buds),4))
  for(const mesh of [cores,stems])mesh.geometry.setAttribute('root',new T.InstancedBufferAttribute(new Float32Array(growth),3))
  const group=new T.Group();group.add(stems,cores,petals);parent.add(group);group.visible=false
  return group
@@ -48,7 +60,7 @@ export default function garden({room,far,parts:{big,stem,growth,soil,r},carry,wa
  const age={value:-1},roots=[]
  for(let j=0;j<10;j++){
   const a=j*2.4,d=4+j*1.6,cx=X+d*cos(a),cz=Z+d*.8*sin(a)
-  for(let k=0;k<25;k++){
+  for(let k=0;k<18;k++){
    const x=cx+7*(r()+r()-1),z=cz+5*(r()+r()-1),s=.27+.95*r()**2
    roots.push([x,soil(x,z)-.15,z,s,s*(1.4+r()),r()*6,.35+r()*.9,r(),hypot(x-X,z-Z)*.25])
   }

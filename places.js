@@ -2,7 +2,7 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {U} from './sky.js'
-import {orient,nacre,chrome,porcelain,ink,coral,dew,threads,strand,ring,surface,silk,lace,doily,skin,door,paint} from './matter.js'
+import {orient,nacre,chrome,porcelain,ink,coral,dew,threads,strand,ring,surface,silk,lace,doily,skin,door,paint,nearest} from './matter.js'
 const {sin,cos,PI:pi,abs,max,min,hypot}=Math,tau=2*pi,V=T.Vector3
 const sphere=new T.SphereGeometry(1,64,40),small=new T.SphereGeometry(1,12,8),cube=new T.BoxGeometry()
 const ss=(a,b,t)=>{t=min(1,max(0,(t-a)/(b-a)));return t*t*(3-2*t)},mix=(a,b,t)=>a+(b-a)*t
@@ -211,20 +211,25 @@ function exchange(p,motions,{height}){
  hole.absellipse(0,16.2,1.08,4.1,0,tau);shape.holes.push(hole)
  const needle=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:.7,bevelEnabled:true,bevelSize:.32,bevelThickness:.42,bevelSegments:5,curveSegments:48}),porcelain)
  needle.position.set(eye.x,eye.y-16.2,eye.z-.35);needle.rotation.y=-.18;p.add(needle)
- const list=[],r=rng(5),grip=new V(-3.55,1.66,4.6),ends=[]
- for(let j=0;j<288;j++){
-  const u=j/287,b=2.8*u-1.42,a=u*3.9-.33
-  const A=j<80?[grip.x+4*(u-.14),grip.y+9*(u-.14),grip.z]:[-6-27*cos(a),1.4+24*sin(a*.86+.12),9+7*sin(a*2)]
-  const E=[eye.x+.24*sin(u*tau),eye.y+(j<80?(j-40)*.036:mix(-2.2,2.2,u)),eye.z]
-  const B=[eye.x+84*sin(b),2+62*u**1.5,-104+26*cos(b*3)]
-  const ph=r(),tone=.08+.84*(j%7===0)+.16*r(),al=j%7?.35:.89
-  list.push([...A,...E,.017,ph,tone,al,0,.3],[...E,...B,.023,ph,tone,al,.3,1])
-  if(j<80)ends.push(new V(...A).distanceTo(eye)+eye.distanceTo(new V(...B)))
+ // One cloth is drawn through the eye. It lies on the sand on this side and fills the sky on the other.
+ const grip=new V(-3.55,1.66,4.6),ends=[],list=[],r=rng(5)
+ const near=(u,k)=>{const f=(1-k)**.8,g=k**1.75,w=cos(u*39+k*2.6)+.45*cos(u*71-k*3)
+  return [mix(mix(-31,-4.9,u),eye.x,k)+.22*sin(u*tau)*k-.4*w*f*k,mix(.9+1.1*(1-u)*sin(u*9),eye.y+(u-.5)*3.9,g)+.62*w*f,mix(mix(-13,5.4,u)+5*sin(u*pi),eye.z,k)+.5*w*f*k]}
+ const beyond=(u,k)=>{const f=k**.7,w=cos(u*31-k*4)+.4*cos(u*57+k*5),lift=sin(k*pi*1.35+u*1.8)
+  return [mix(eye.x,eye.x+mix(-9,64,u**.9),k**1.1)+3*lift*k,mix(eye.y+(u-.5)*3.9,mix(66,20,u)+9*sin(u*pi*1.6),k**.86)+7*lift*k*(1-.35*k)+1.5*w*f,mix(eye.z,mix(-74,-34,u),k)+1.8*w*f]}
+ nearest(silk(p,surface(near,150,44),{alpha:.93,warm:.86,move:'float q=1.-s.y;p.y+=q*s.y*1.1*sin(s.y*7.-t*.9+s.x*5.);p.x+=q*s.y*.5*sin(t*.6+s.x*9.);'}))
+ nearest(silk(p,surface(beyond,150,56),{alpha:.86,warm:.92,phase:2,move:'p.y+=s.y*2.7*sin(s.y*8.-t*.62+s.x*4.);p.x+=s.y*1.4*sin(t*.41+s.x*7.+s.y*3.);'}))
+ // A few threads have come loose from it. None of them is straight.
+ for(let j=0;j<80;j++)ends.push(new V(grip.x+(j-40)*.05,grip.y,grip.z).distanceTo(eye)+90+j*.4)
+ for(let j=0;j<11;j++){
+  const u=j/10,x=grip.x+1.7*(u-.5),y=grip.y+.9*(r()-.5),z=grip.z-.6+1.1*r(),turn=r()*6
+  strand(list,k=>{const q=(1-k)**7,c=k*(1-k);return [mix(x,eye.x,k)-2.8*q+.8*c*sin(k*9+turn),mix(y,eye.y+(u-.5)*1.6,k**1.6)-1.3*q+.7*c*cos(k*8+turn),mix(z,eye.z,k)-1.4*q]},30,.007+.005*r(),{phase:u,tone:.8+.2*r(),alpha:.8})
  }
+ for(let j=0;j<14;j++){const u=(j+r())/14,h=.5+1.6*r();strand(list,k=>{const q=beyond(u,k);return [q[0],q[1]+h*sin(k*pi),q[2]]},24,.03,{phase:u,tone:1,alpha:.75})}
  const fan=threads(p,list,{pulse:.033}),m=fan.material
  m.vertexShader='uniform vec3 palm;\n'+m.vertexShader.replace('vec4 ea=',`
-  vec3 delta=A-palm;
-  A.xy+=normalize(delta.xy+vec2(.001))*exp(-dot(delta,delta)*.85)*.42;
+  vec3 delta=A-palm;A.xy+=normalize(delta.xy+vec2(.001))*exp(-dot(delta,delta)*.6)*.5;
+  delta=B-palm;B.xy+=normalize(delta.xy+vec2(.001))*exp(-dot(delta,delta)*.6)*.5;
   vec4 ea=`)
  m.uniforms.palm={value:new V()}
  return {eye,grip,ends,palm:m.uniforms.palm.value,height}
@@ -319,7 +324,7 @@ function cathedral(p,motions){
  z+=fold*(.19+.26*k+.31*drop)+v*(.18+drop)*sin(t*.54+v*5.+j);
  P=vec3(x*h,y,z);N=normal;vec4 w=modelMatrix*vec4(P,1.);W=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;
  }`}),6)
- drapes.frustumCulled=false;drapes.renderOrder=2;p.add(drapes)
+ drapes.frustumCulled=false;drapes.renderOrder=5;p.add(drapes);nearest(drapes)
  const rose=new T.Group();p.add(rose);rose.position.set(0,10.4,-36);const d=doily(rose,11.2,{petals:20,alpha:1.6});motions.push(t=>d.rotation.z=t*.012)
  const ribs=[],pearls=[]
  for(let k=0;k<=5;k++){

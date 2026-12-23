@@ -111,6 +111,13 @@ export function silk(parent,geo,{phase=0,move='float a=s.x*7.+t*.4+phase;p.z+=.5
  gl_FragColor=vec4(air(c,W),clamp(a,0.,1.)*smoothstep(0.,.02,s.x)*smoothstep(1.,.98,s.x));}`,{vert:clothVert(move),transparent:true,depthWrite:false,side:D,uniforms:{phase:{value:phase},alpha:{value:alpha},warmth:{value:warm}}}))
  o.renderOrder=2;geo.computeBoundingSphere();geo.boundingSphere.radius+=1.5;parent.add(o);return o
 }
+// The nearest fold is found first, so a cloth never cuts through itself.
+export function nearest(o){
+ const m=o.material.clone();m.uniforms=o.material.uniforms;m.colorWrite=false;m.depthWrite=true
+ const q=o.isInstancedMesh?new T.InstancedMesh(o.geometry,m,o.count):new T.Mesh(o.geometry,m)
+ if(o.isInstancedMesh)q.instanceMatrix=o.instanceMatrix
+ q.frustumCulled=o.frustumCulled;q.renderOrder=o.renderOrder-.5;o.parent.add(q);return o
+}
 // ---- Lace. Structure made of holes: hexagonal ground, rosettes, picot edge, a pearl where threads agree.
 const LACE=`
 float ln(float d,float w){float e=fwidth(d)*1.1+1e-5;return 1.-smoothstep(w-e,w+e,abs(d));}
