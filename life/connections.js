@@ -189,5 +189,10 @@ export function keepsake(p,i){
   for(const d of [-1,1])strand(l,u=>[.46*cos(pi*u),d*.176*sin(pi*u),.09*sin(pi*u)],48,.019)
   pearl(0,0,0,.153)
  }
- threads(p,l);beads(p,ps.length,j=>ps[j])
+ // Blue thread keeps the silhouettes legible against a sunlit horizon.
+ const wire=threads(p,l)
+ wire.material.fragmentShader=wire.material.fragmentShader.replace('gl_FragColor=vec4(c,',`
+  c=mix(mix(ORBITAL,STEEL,.20+.25*tone),c,.1+.9*night);
+  gl_FragColor=vec4(c,`)
+ beads(p,ps.length,j=>ps[j])
 }
