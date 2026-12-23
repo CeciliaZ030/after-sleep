@@ -33,7 +33,7 @@ export function buildLives({rooms,scene,parts,player,touch,say,sound,carry}){
  const awake=Array(8).fill(false)
  const lives=makers.map((make,i)=>{
   const room=rooms[i],far=new T.Group();far.position.copy(room.position);far.quaternion.copy(room.quaternion);scene.add(far);far.updateMatrixWorld()
-  const ctx={i,room,far,parts:parts[i]||{},player,touch,say,sound,carry,awake,wake(){awake[i]=true},toWorld:v=>room.localToWorld(v.clone()),toRoom:v=>room.worldToLocal(v.clone())}
+  const ctx={i,room,far,parts:parts[i]||{},player,touch,say,sound,carry,awake,wake(){if(!awake[i])sound.wake(i);awake[i]=true},toWorld:v=>room.localToWorld(v.clone()),toRoom:v=>room.worldToLocal(v.clone())}
   return make(ctx)||{}
  })
  const q=new T.Vector3(),me={x:0,y:0,z:0,feet:0,here:false,far:0}
