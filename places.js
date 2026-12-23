@@ -327,7 +327,8 @@ function observatory(p,motions,{height}){
 }
 // 04 · PEARL. One drop is about to fall. The whole morning is inside it, upside down.
 function garden(p,motions,{height}){
- const r=rng(77),q=new V(),soil=(x,z)=>{q.set(x,0,z).applyMatrix4(p.matrixWorld);return height(q.x,q.z)}
+ // Keep the original bloom sequence independent of planting density.
+ const r=rng(18306507),q=new V(),soil=(x,z)=>{q.set(x,0,z).applyMatrix4(p.matrixWorld);return height(q.x,q.z)}
  const curve=new T.CatmullRomCurve3([[17,-3,-13],[16.6,7,-16],[12,17,-19],[3.5,21.6,-19],[-3.6,19.4,-18],[-5.4,15.4,-17.4]].map(a=>new V(...a))),fr=curve.computeFrenetFrames(72)
  const stalk=surface((u,v)=>{const a=v*tau,i=Math.round(u*72),w=mix(.62,.075,u**.7);return curve.getPoint(u).addScaledVector(fr.normals[i],w*cos(a)).addScaledVector(fr.binormals[i],w*sin(a)).toArray()},72,10)
  const stem=new T.Mesh(stalk,porcelain);p.add(stem)
@@ -336,32 +337,18 @@ function garden(p,motions,{height}){
  const morning=paint(`void main(){
   vec3 v=normalize(cameraPosition-W),n=normalize(N);float z=clamp(dot(n,v),0.,1.);
   vec3 q=n-v*z;vec3 d=normalize(-v*(1.-dot(q,q)*.8)-q*1.65);
-  float h=d.y+.06*noise(d*9.)+.03*noise(d*23.);
-  vec3 c=mix(mix(CYAN,ORBITAL,smoothstep(.0,.8,-h)),here(d,0.),smoothstep(-.012,.014,h));
-  c+=here(reflect(-v,n),1.)*pow(1.-z,2.)*.8+IVORY*pow(max(0.,dot(n,normalize(v+as))),48.)*.85;
+  float h=d.y+.035*noise(d*9.)+.016*noise(d*23.);
+  vec3 sea=mix(CYAN,ORBITAL,smoothstep(.0,.85,-h));
+  vec3 c=mix(mix(sea,shine(sea),night),kept(d,0.),smoothstep(-.012,.014,h));
+  // A second dawn, including the sun and its path on the inverted water.
+  float x=dot(q,normalize(cross(v,vec3(0.,1.,0.))))+.19;
+  float sun=length(vec2(x,h-.16));
+  float glint=exp(-sq((x+.026*sin(h*140.))/(.017+.045*abs(h))))*exp(-abs(h)*4.);
+  c+=shine(CREAM)*(.16*exp(-sun*8.)+.42*glint);
+  c+=here(reflect(-v,n),1.)*pow(1.-z,2.)*.55+shine(IVORY)*pow(1.-z,5.)*.7;
   gl_FragColor=vec4(air(c,W),1.);}`)
- const big=new T.Mesh(new T.LatheGeometry(pts,46),morning);p.add(big)
- const growth={value:0},drops=[]
- const blade=surface((u,v)=>[(u-.5)*(1-v*v),v,v*v*.21],1,4)
- const grass=new T.InstancedMesh(blade,paint(`void main(){
-  vec3 c=mix(ORBITAL,CYAN,smoothstep(0.,.76,P.y));c=mix(c,FOAM,P.y*P.y);
-  c*=.77+.34*sin(P.x*3.+W.x*1.5+W.z);
-  gl_FragColor=vec4(air(c,W),1.);}`,{side:T.DoubleSide,uniforms:{growth},vert:`
-  uniform float t,growth;varying vec3 W,N,P;
-  void main(){P=position;vec3 b=instanceMatrix[3].xyz;vec3 l=mat3(instanceMatrix)*position;
-   float tall=smoothstep(1.48,2.4,length(instanceMatrix[1].xyz));
-   l.y*=1.+growth*.7*tall;
-   l.x+=tall*l.y*P.y*.32*sin(b.z*.56+b.x*.23);
-   vec4 w=modelMatrix*vec4(l+b,1.);w.x+=tall*.062*l.y*P.y*sin(w.z*.53+t*.72);W=w.xyz;N=normal;gl_Position=projectionMatrix*viewMatrix*w;}`}),1000)
- const o=new T.Object3D()
- for(let j=0;j<grass.count;j++){
-  const z=5-32*r(),x=(r()-.5)*36,d=hypot(x+5.4,z+17.4),path=abs(x-min(0,z*.31))
-  const h=(.24+ss(20,4,d)*(1.3+3*r())+.6*r())*mix(.09,1,ss(1.15,3.8,path)*ss(2,5,d))
-  o.position.set(x,soil(x,z)-.06,z);o.rotation.y=1.1*sin(z*.5)+r()*2
-  o.scale.set(.07+h*.061,h,h);o.updateMatrix();grass.setMatrixAt(j,o.matrix)
-  if(drops.length<30&&h>.44&&h<1.46&&path<6)drops.push([...q.set(0,1,.21).applyMatrix4(o.matrix).toArray(),.055+r()*.13])
- }
- p.add(grass);beads(p,drops.length,j=>drops[j],morning)
+ const big=new T.Mesh(new T.LatheGeometry(pts,60),morning);p.add(big)
+ const growth={value:0}
  return {big,stem,growth,soil,r}
 }
 // 05 · THREAD. Every line on the coast passes through one eye.
@@ -378,8 +365,17 @@ function exchange(p,motions,{height}){
   return [mix(mix(-31,-4.9,u),eye.x,k)+.22*sin(u*tau)*k-.4*w*f*k,mix(.9+1.1*(1-u)*sin(u*9),eye.y+(u-.5)*3.9,g)+.62*w*f,mix(mix(-13,5.4,u)+5*sin(u*pi),eye.z,k)+.5*w*f*k]}
  const beyond=(u,k)=>{const f=k**.7,w=cos(u*31-k*4)+.4*cos(u*57+k*5),lift=sin(k*pi*1.35+u*1.8)
   return [mix(eye.x,eye.x+mix(-9,64,u**.9),k**1.1)+3*lift*k,mix(eye.y+(u-.5)*3.9,mix(66,20,u)+9*sin(u*pi*1.6),k**.86)+7*lift*k*(1-.35*k)+1.5*w*f,mix(eye.z,mix(-74,-34,u),k)+1.8*w*f]}
- nearest(silk(p,surface(near,150,44),{alpha:.93,warm:.86,move:'float q=1.-s.y;p.y+=q*s.y*1.1*sin(s.y*7.-t*.9+s.x*5.);p.x+=q*s.y*.5*sin(t*.6+s.x*9.);'}))
- nearest(silk(p,surface(beyond,150,56),{alpha:.86,warm:.92,phase:2,move:'p.y+=s.y*2.7*sin(s.y*8.-t*.62+s.x*4.);p.x+=s.y*1.4*sin(t*.41+s.x*7.+s.y*3.);'}))
+ // The fine warp picks up moonlight even on a face-on fold.
+ const veil=o=>{
+  nearest(o)
+  o.material.fragmentShader=o.material.fragmentShader.replace('float a=alpha',`
+   float warp=s.x*84.+.34*sin(13.*s.y+4.*s.x);
+   float thread=(1.-smoothstep(.015,.06+fwidth(warp),abs(fract(warp)-.5)))*(1.-smoothstep(.2,.65,fwidth(warp)));
+   c+=shine(mix(CYAN,CREAM,.38))*night*(.14+.32*thread+.18*g);
+   float a=alpha`)
+ }
+ veil(silk(p,surface(near,150,44),{alpha:.93,warm:.86,move:'float q=1.-s.y;p.y+=q*s.y*1.1*sin(s.y*7.-t*.9+s.x*5.);p.x+=q*s.y*.5*sin(t*.6+s.x*9.);'}))
+ veil(silk(p,surface(beyond,150,56),{alpha:.86,warm:.92,phase:2,move:'p.y+=s.y*2.7*sin(s.y*8.-t*.62+s.x*4.);p.x+=s.y*1.4*sin(t*.41+s.x*7.+s.y*3.);'}))
  // A few threads have come loose from it. None of them is straight.
  for(let j=0;j<80;j++)ends.push(new V(grip.x+(j-40)*.05,grip.y,grip.z).distanceTo(eye)+90+j*.4)
  for(let j=0;j<11;j++){
@@ -393,7 +389,7 @@ function exchange(p,motions,{height}){
   delta=B-palm;B.xy+=normalize(delta.xy+vec2(.001))*exp(-dot(delta,delta)*.6)*.5;
   vec4 ea=`)
  m.uniforms.palm={value:new V()}
- return {eye,grip,ends,palm:m.uniforms.palm.value,height}
+ return {eye,needle,grip,ends,palm:m.uniforms.palm.value,height}
 }
 // 06 · RIPPLE. It is day. Someone has pinched the water and lifted it, and the night came with it.
 function pool(p){

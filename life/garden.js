@@ -1,3 +1,4 @@
+import {plant} from './botany.js'
 import * as T from 'three'
 import {paint,orient,porcelain,surface} from '../matter.js'
 const V=T.Vector3,{sin,cos,hypot,min,max,abs,PI}=Math
@@ -58,6 +59,7 @@ function flowers(parent,roots,age,giant=false){
 
 export default function garden({room,far,parts:{big,stem,growth,soil,r},carry,wake,awake,touch,sound}){
  const age={value:-1},roots=[]
+ plant(room,soil,growth)
  for(let j=0;j<10;j++){
   const a=j*2.4,d=4+j*1.6,cx=X+d*cos(a),cz=Z+d*.8*sin(a)
   for(let k=0;k<18;k++){
@@ -69,7 +71,9 @@ export default function garden({room,far,parts:{big,stem,growth,soil,r},carry,wa
  const floor=soil(X,Z),impact=new V(X,floor+.09,Z),world=room.localToWorld(impact.clone())
  const ripple=new T.Mesh(surface((u,v)=>{const x=28*u-14,z=28*v-14;return [x,z,soil(X+x,Z-z)-floor]},36,36),paint(`uniform float age;void main(){
  float a=exp(-sq((length(P.xy)-age*4.)*1.8))*(1.-smoothstep(.2,3.,age));
- gl_FragColor=vec4(PEARL*1.4,a*.85);}`,{uniforms:{age},transparent:true,depthWrite:false}))
+ float d=length(P.xy);
+ float pool=night*(1.-smoothstep(-.8,0.,age))*(.19*exp(-sq(d*.26))+.13*exp(-sq((d-3.1+.08*sin(t+P.x))*2.7)));
+ gl_FragColor=vec4(mix(CREAM,PEARL,step(0.,age))*1.4,a*.85+pool);}`,{uniforms:{age},transparent:true,depthWrite:false}))
  ripple.rotation.x=-PI/2;ripple.position.copy(impact);room.add(ripple)
  const snail=new T.Group(),head=new T.Group(),beads=new T.InstancedMesh(new T.SphereGeometry(1,16,10),orient,2)
  const o=new T.Object3D()
@@ -122,7 +126,7 @@ export default function garden({room,far,parts:{big,stem,growth,soil,r},carry,wa
    stem.position.y=-26*ease(3,8,w);stem.visible=w<8
    big.visible=w<3.5;big.scale.set(25/s,s*(1-.98*fall**5),25/s)
    big.position.set(X,15.52-1.51*s-(15.52-1.51*s-floor)*fall*fall,Z)
-   age.value=w-3.5;ripple.visible=age.value>=0&&age.value<3
+   age.value=w-3.5;ripple.visible=age.value<3
    if(age.value>=0&&!hit){hit=true;if(dt!==null&&me.here){sound.note(196,0,.22,6)}}
    field.visible=age.value>=0;tower.visible=age.value>=1
    const x=-3.74+.65*sin(t*.075),z=-12.2
