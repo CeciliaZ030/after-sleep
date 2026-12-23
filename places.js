@@ -204,8 +204,17 @@ function exchange(p,motions,{height}){
   return [mix(mix(-31,-4.9,u),eye.x,k)+.22*sin(u*tau)*k-.4*w*f*k,mix(.9+1.1*(1-u)*sin(u*9),eye.y+(u-.5)*3.9,g)+.62*w*f,mix(mix(-13,5.4,u)+5*sin(u*pi),eye.z,k)+.5*w*f*k]}
  const beyond=(u,k)=>{const f=k**.7,w=cos(u*31-k*4)+.4*cos(u*57+k*5),lift=sin(k*pi*1.35+u*1.8)
   return [mix(eye.x,eye.x+mix(-9,64,u**.9),k**1.1)+3*lift*k,mix(eye.y+(u-.5)*3.9,mix(66,20,u)+9*sin(u*pi*1.6),k**.86)+7*lift*k*(1-.35*k)+1.5*w*f,mix(eye.z,mix(-74,-34,u),k)+1.8*w*f]}
- nearest(silk(p,surface(near,150,44),{alpha:.93,warm:.86,move:'float q=1.-s.y;p.y+=q*s.y*1.1*sin(s.y*7.-t*.9+s.x*5.);p.x+=q*s.y*.5*sin(t*.6+s.x*9.);'}))
- nearest(silk(p,surface(beyond,150,56),{alpha:.86,warm:.92,phase:2,move:'p.y+=s.y*2.7*sin(s.y*8.-t*.62+s.x*4.);p.x+=s.y*1.4*sin(t*.41+s.x*7.+s.y*3.);'}))
+ // The fine warp picks up moonlight even on a face-on fold.
+ const veil=o=>{
+  nearest(o)
+  o.material.fragmentShader=o.material.fragmentShader.replace('float a=alpha',`
+   float warp=s.x*84.+.34*sin(13.*s.y+4.*s.x);
+   float thread=(1.-smoothstep(.015,.06+fwidth(warp),abs(fract(warp)-.5)))*(1.-smoothstep(.2,.65,fwidth(warp)));
+   c+=shine(mix(CYAN,CREAM,.38))*night*(.14+.32*thread+.18*g);
+   float a=alpha`)
+ }
+ veil(silk(p,surface(near,150,44),{alpha:.93,warm:.86,move:'float q=1.-s.y;p.y+=q*s.y*1.1*sin(s.y*7.-t*.9+s.x*5.);p.x+=q*s.y*.5*sin(t*.6+s.x*9.);'}))
+ veil(silk(p,surface(beyond,150,56),{alpha:.86,warm:.92,phase:2,move:'p.y+=s.y*2.7*sin(s.y*8.-t*.62+s.x*4.);p.x+=s.y*1.4*sin(t*.41+s.x*7.+s.y*3.);'}))
  // A few threads have come loose from it. None of them is straight.
  for(let j=0;j<80;j++)ends.push(new V(grip.x+(j-40)*.05,grip.y,grip.z).distanceTo(eye)+90+j*.4)
  for(let j=0;j<11;j++){
