@@ -318,10 +318,11 @@ float noise(vec2 x){
 void main(){
  vec2 x=P.xz;float dep=max(0.,P.y-bottomAt(x));vec3 eye=normalize(cameraPosition-P);float dist=length(cameraPosition-P);
  vec3 d=vec3(0.);vec2 g=slope;float wind=noise(x*.51+t*.25);
- swell(d,g,x,vec2(.224,.975),2.82,.044,3.7);
- swell(d,g,x+wind,vec2(.82,.572),5.73,.018,5.14);
- swell(d,g,x+wind*.37,vec2(-.39,.921),10.72,.009,6.32);
- swell(d,g,x+wind*.185,vec2(.667,.745),19.24,.0036,8.14);
+ float high=1.-.75*smoothstep(6.,26.,eye.y*dist); // from the air, regular waves would weave a check
+ swell(d,g,x+wind*1.1,vec2(.224,.975),2.82,.044*high,3.7);
+ swell(d,g,x+wind,vec2(.82,.572),5.73,.018*high,5.14);
+ swell(d,g,x+wind*.37,vec2(-.39,.921),10.72,.009*high*high,6.32);
+ swell(d,g,x+wind*.185,vec2(.667,.745),19.24,.0036*high*high,8.14);
  g*=mix(.80,.16,smoothstep(14.,80.,dist));
  vec3 N=normalize(vec3(-g.x,1.,-g.y));
  vec3 dir=reflect(-eye,N);

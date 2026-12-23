@@ -14,7 +14,10 @@ function flowers(parent,roots,age,giant=false){
   // Thin as skin. Veins run to the rim, and the sun comes through.
   float vein=pow(.5+.5*cos(P.x*(20.+9.*P.y)),9.)*smoothstep(.1,.5,P.y)*(1.-P.y);
   c=mix(c,dye*1.32+here(normalize(W-cameraPosition),2.)*.3,.44*smoothstep(.2,.95,P.y));c-=dye*vein*.13;
-  c+=IVORY*(.34*pow(P.y,5.)+.3*pow(abs(P.x),6.)*P.y);
+  c+=IVORY*(.34*pow(P.y,5.)+.3*pow(abs(P.x),6.)*P.y)*(1.-.6*night);
+  // By night the petals keep the warmth they took in, like a paper lamp.
+  c=mix(c,shine(mix(ORBITAL*.55,mix(dye,BLUSH,.25)*.92,smoothstep(.05,.75,P.y)))*(.62+.38*abs(n.y)),night*.86);
+  c+=shine(mix(BLUSH,IVORY,.6))*night*(.42*vein+.30*pow(P.y,7.)+.34*pow(abs(P.x),9.)*P.y);
   gl_FragColor=vec4(air(c,W),1.);}`,{side:T.DoubleSide,uniforms:{age},vert:`
   attribute vec4 bud;attribute float ply;uniform float age,t;varying float hue;varying vec3 W,N,P;
   void main(){

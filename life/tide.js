@@ -18,7 +18,7 @@ function body(group){
  const spine=new T.InstancedMesh(new T.SphereGeometry(1,22,14),pearlMaterial(),30)
  spine.material.vertexShader=spine.material.vertexShader.replace('varying vec3 W,N,P;',wave+'varying vec3 W,N,P;').replace('p=instanceMatrix*p;', 'p=instanceMatrix*p;p.xyz+=swim(instanceMatrix[3].xyz)-instanceMatrix[3].xyz;')
  spine.material.fragmentShader=spine.material.fragmentShader.replace('gl_FragColor=',`
-  c+=shine(mix(CYAN,IVORY,.67))*night*(.23+.82*pow(.5+.5*cos(t*1.35-W.y*.4),4.));
+  c+=shine(mix(CYAN,IVORY,.67))*night*(.05+.26*pow(.5+.5*cos(t*1.35-W.y*.4),4.));
   gl_FragColor=`)
  const m=new T.Matrix4()
  let z=-11

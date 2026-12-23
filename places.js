@@ -281,7 +281,7 @@ function observatory(p,motions,{height}){
  void main(){
   vec3 n=normalize(N),v=normalize(cameraPosition-W);
   float a=atan(P.z,P.x),r=length(P.xz)-16.8;
-  vec3 c=mix(PEARL,light(n),.68);
+  float lay=.5+.5*sin(a*3.+r*1.6);vec3 c=mix(PEARL,light(n),.42)*mix(vec3(1.),mix(vec3(.72,.93,1.10),vec3(1.10,.90,.80),lay),.8); // cut from one shell
   float unit=a*57.29578,w=max(.001,fwidth(unit)),k=floor(unit+.5);
   float major=step(mod(k,10.),.1),halfway=step(mod(k,5.),.1);
   float u=abs(unit-k),d=abs(r-.82);
