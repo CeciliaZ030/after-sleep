@@ -2,7 +2,7 @@
 // Pearl settles · Thread carries · Orbit measures · Veil permits · Ripple answers · Horizon joins
 import * as T from 'three'
 import {U} from './sky.js'
-import {pearl,beads,band,silk,lace,doily,door,threads,strand,ring,surface,nacre,chrome,porcelain,coral,dew,paint,ss,mix} from './places.js'
+import {pearl,beads,band,silk,lace,door,threads,strand,ring,surface,nacre,chrome,porcelain,coral,dew,paint,ss,mix} from './places.js'
 const {sin,cos,PI:pi,abs,max}=Math,tau=2*pi
 export const formNames=['Pearl','Thread','Orbit','Veil','Ripple','Horizon']
 export const formVerbs=['settles','carries','measures','permits','answers','joins']
@@ -11,7 +11,7 @@ export const formVerbs=['settles','carries','measures','permits','answers','join
 export const floorMat=paint(`uniform float rad;float ln(float d,float w){float e=fwidth(d)+1e-5;return 1.-smoothstep(w,w+e*1.3,abs(d));}
 void main(){vec3 v=normalize(cameraPosition-W),n=normalize(N);if(n.y<.5){vec3 c=light(n);gl_FragColor=vec4(air(c,W),1.);return;}
  vec2 p=P.xz;float r=length(p);float d=length(cameraPosition-W);
- vec3 m=normalize(reflect(-v,vec3(0.,1.,0.))+vec3(.006*sin(p.x*1.1+t*.4),0.,.006*cos(p.y*.9-t*.3)));float f=pow(1.-clamp(v.y,0.,1.),2.);
+ vec3 m=normalize(reflect(-v,vec3(0.,1.,0.))+vec3(.006*sin(p.x*1.1+t*.4),0.,.006*cos(p.y*.9-t*.3)));float f=sq(1.-clamp(v.y,0.,1.));
  vec3 c=mix(COBALT*.5,otherSharp(m),.62+.36*f);
  float a=atan(p.x,p.y),L=0.;float fade=1.-smoothstep(16.,60.,d);
  L=max(L,ln(r-7.4,.012));L=max(L,ln(r-15.,.01));L=max(L,ln(r-28.2,.014));L=max(L,ln(r-28.45,.006));L=max(L,ln(r-30.6,.03));
@@ -39,7 +39,7 @@ export function buildAtelier({scene,stage,motions,player,label}){
   }else if(i===1){
    // Straight lines only. The curve is what they agree on.
    const list=[],n=130,A=ring(0,0,0,4.6,1.25,0),B=ring(0,0,0,4.6,1.25,0)
-   for(const d of [-1,1])for(let j=0;j<n;j++){const u=j/n,p=A(u),q=B(u+.36*d);list.push([p[0]*1.25-0,p[1]-3.3,p[2],q[0]*1.25,q[1]+3.5,q[2],.017,(j*.377)%1,j%10?.35:1,j%10?.6:1])}
+   for(const d of [-1,1])for(let j=0;j<n;j++){const u=j/n,p=A(u),q=B(u+.36*d);list.push([p[0]*1.25,p[1]-3.3,p[2],q[0]*1.25,q[1]+3.5,q[2],.017,(j*.377)%1,j%10?.35:1,j%10?.6:1])}
    const h=threads(s,list,{pulse:.16});for(const y of [-3.3,3.5]){const o=new T.Mesh(band(4.6,.12,.12,160),porcelain);o.scale.x=1.25;o.position.y=y;o.rotation.x=1.25-pi/2;s.add(o)}
    motions.push(t=>{h.material.uniforms.pulse.value=mix(.05,.3,on[1])})
   }else if(i===2){
@@ -55,15 +55,15 @@ export function buildAtelier({scene,stage,motions,player,label}){
    const drop=pearl(s,0,3,0,.42,dew)
    const dish=new T.Mesh(new T.CircleGeometry(5.1,140),paint(`uniform float amp,beat;void main(){vec3 v=normalize(cameraPosition-W),n0=normalize(N);float r=length(P.xy);vec3 dir=normalize(W-(W-0.));
     vec3 cx=normalize(dFdx(W)*dFdy(r)-dFdy(W)*dFdx(r)+1e-6);vec3 rad=normalize(cross(cx,n0));
-    float front=beat*5.6,env=exp(-pow((r-front)*.62,2.))*(1.-beat*.55)+.16;float slope=cos(r*7.2-t*3.1)*env*amp*(1.-smoothstep(4.5,5.1,r));
-    vec3 n=normalize(n0+rad*slope*.34);vec3 m=reflect(-v,n);m.y=abs(m.y);float f=pow(1.-clamp(dot(n,v),0.,1.),2.);vec3 c=mix(COBALT*.6,otherSharp(normalize(m)),.7+.3*f);
+    float front=beat*5.6,env=exp(-sq((r-front)*.62))*(1.-beat*.55)+.16;float slope=cos(r*7.2-t*3.1)*env*amp*(1.-smoothstep(4.5,5.1,r));
+    vec3 n=normalize(n0+rad*slope*.34);vec3 m=reflect(-v,n);m.y=abs(m.y);float f=sq(1.-clamp(dot(n,v),0.,1.));vec3 c=mix(COBALT*.6,otherSharp(normalize(m)),.7+.3*f);
     c+=IVORY*pow(max(dot(m,normalize(bs+vec3(0.,.28,0.))),0.),24.)*.7;c+=BLUSH*.25*max(slope,0.);c=mix(c,IVORY*1.4,smoothstep(4.99,5.04,r));gl_FragColor=vec4(air(c,W),1.);}`,{side:T.DoubleSide,uniforms:{amp:{value:1},beat:{value:0}}}))
    dish.rotation.x=-pi/2+.36;dish.position.y=-2.4;s.add(dish)
    const guide=[];strand(guide,u=>[0,-2.4+u*9.5,0],2,.016,{tone:1,alpha:.7});threads(s,guide)
    motions.push(t=>{const q=(t/mix(5.2,3.4,on[4]))%1,fall=.42;drop.visible=true;const u=q<fall?q/fall:1;drop.position.y=q<fall?mix(4.8,-2.2,u*u):mix(-2.4,4.8,ss(fall+.16,1,q));drop.scale.setScalar(q<fall?.42:.42*ss(fall+.14,.9,q));dish.material.uniforms.beat.value=q<fall?ss(.0,1,(q+1-fall)):(q-fall);dish.material.uniforms.amp.value=mix(.75,1.5,on[4])})
   }else{
    const o=door(s,new T.CircleGeometry(4.55,140),7,{split:1});const m=new T.Mesh(band(4.72,.2,.34,200),nacre);m.rotation.x=pi/2;s.add(m)
-   const l=[];strand(l,u=>[mix(-15,15,u),-.137,.05],2,.03,{tone:1,alpha:1});for(let k=1;k<5;k++)for(const d of [-1,1])strand(l,u=>[d*mix(4.8,7.8+k,u),-.137-d*0-k*.22,.05],2,.016,{tone:.8,alpha:.8-.14*k});threads(s,l)
+   const l=[];strand(l,u=>[mix(-15,15,u),-.137,.05],2,.03,{tone:1,alpha:1});for(let k=1;k<5;k++)for(const d of [-1,1])strand(l,u=>[d*mix(4.8,7.8+k,u),-.137-k*.22,.05],2,.016,{tone:.8,alpha:.8-.14*k});threads(s,l)
    motions.push(()=>{o.material.uniforms.one.value=on[5]})
   }
  }

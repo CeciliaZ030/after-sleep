@@ -2,7 +2,7 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {U} from './sky.js'
-import {nacre,chrome,porcelain,ink,coral,dew,threads,strand,ring,surface,silk,lace,doily,skin,door,paint,VERT} from './matter.js'
+import {nacre,chrome,porcelain,ink,coral,dew,threads,strand,ring,surface,silk,lace,doily,skin,door,paint} from './matter.js'
 const {sin,cos,PI:pi,abs,max,min,hypot}=Math,tau=2*pi,V=T.Vector3
 const sphere=new T.SphereGeometry(1,64,40),small=new T.SphereGeometry(1,12,8),cube=new T.BoxGeometry()
 const ss=(a,b,t)=>{t=min(1,max(0,(t-a)/(b-a)));return t*t*(3-2*t)},mix=(a,b,t)=>a+(b-a)*t
@@ -49,7 +49,7 @@ function terminal(p){
   const g=new RoundedBoxGeometry(1.49,1.05,1.49,seg,.13),o=new T.InstancedMesh(g,mat,list.length),a=new T.Object3D()
   g.setAttribute('glyph',new T.InstancedBufferAttribute(new Float32Array(list.map(l=>l[5])),1))
   list.forEach(([x,y,z,r,s],j)=>{a.position.set(x,y,z);a.rotation.set(r,0,0);a.scale.setScalar(s);a.updateMatrix();o.setMatrixAt(j,a.matrix)})
-  o.frustumCulled=false;p.add(o)
+  o.computeBoundingSphere();o.boundingSphere.radius+=1;p.add(o)
  }
  const r=rng(12);beads(p,150,j=>{const u=r(),a=r();return [mix(2,40,u)+r()*4,mix(14,25,u)-a*a*15+r()*3,-24-r()*10+a*7,.07+r()**4*.62]})
 }
@@ -67,11 +67,11 @@ function archive(p,motions){
  gl_FragColor=vec4(air(c,W),1.);}`,{side:T.DoubleSide,vert:`uniform float t;varying vec3 W,N,P;varying vec2 s;varying float id;void main(){s=uv;id=float(gl_InstanceID);P=position;vec3 p=position;
  float a=uv.x*(.34*sin(id*1.7+t*.21)+.2)*(.6+.4*sin(id+uv.y*2.));p.z+=uv.x*uv.x*20.*a*.42+.16*sin(uv.x*8.-t*.8+id);p.x-=uv.x*uv.x*abs(a)*1.6;
  vec4 w=modelMatrix*instanceMatrix*vec4(p,1.);W=w.xyz;N=normal;gl_Position=projectionMatrix*viewMatrix*w;}`})
- const o=new T.InstancedMesh(g,mat,n);o.frustumCulled=false;book.add(o)
+ const o=new T.InstancedMesh(g,mat,n);book.add(o)
  const set=(j,f)=>{a.rotation.y=f;a.scale.setScalar(1);a.position.set(0,0,0);a.updateMatrix();o.setMatrixAt(j,a.matrix)}
  // page angles run from the left cover, past the reader, to the right cover
- const angle=j=>-pi*(.985-.97*((j)/(n-1))**1.0)
- for(let j=0;j<n;j++)set(j,angle(j))
+ const angle=j=>-pi*(.985-.97*j/(n-1))
+ for(let j=0;j<n;j++)set(j,angle(j));o.computeBoundingSphere();o.boundingSphere.radius+=4
  motions.push(t=>{const q=(t/19)%1,e=ss(.08,.92,q);set(n-1,mix(angle(n-1),angle(0),e));o.instanceMatrix.needsUpdate=true})
  const list=[];for(let k=0;k<7;k++)strand(list,u=>[.22*cos(k*tau/7),u*24-1,.22*sin(k*tau/7)],2,.05,{tone:.9});threads(book,list)
 }
@@ -142,10 +142,10 @@ function pool(p,motions){
 function cathedral(p,motions){
  const tab=[0];{let q=null;for(let k=0;k<=400;k++){const a=mix(-.03,1.03,k/400)*pi,c=cos(a),s=max(0,sin(a)),p=[8.8*Math.sign(c)*abs(c)**.86,17.5*s**.8];if(q)tab.push(tab.at(-1)+hypot(p[0]-q[0],p[1]-q[1]));q=p}}
  const even=u=>{const l=u*tab[400];let k=1;while(k<400&&tab[k]<l)k++;return mix(-.03,1.03,(k-1+(l-tab[k-1])/(tab[k]-tab[k-1]||1))/400)*pi}
- const vault=(sc,y0,sag)=>surface((u,v)=>{const a=even(u),z=mix(7,-38,v),bay=abs(cos(v*pi*5)),n=bay**3,rx=(8.8-1.5*n)*sc,c=cos(a),s=max(0,sin(a));
-  return [rx*Math.sign(c)*abs(c)**.86,y0+(17.5-3.4*n*s)*sc*s**.8*(1-.16*abs(c)*0)+sag*sin(u*pi*24)*0,z+.35*sin(a*2)*n]},150,190)
- lace(p,vault(1,.75,0),{cells:[14,24],petals:8,glow:.0,move:'p.x+=.09*sin(p.z*.5+t*.5)*(1.-abs(s.x-.5)*1.2);p.y+=.07*sin(p.z*.8+t*.6);'})
- const outer=lace(p,vault(1.42,-.4,0),{cells:[12,18],petals:10,density:.5,phase:2});outer.renderOrder=1
+ const vault=(sc,y0)=>surface((u,v)=>{const a=even(u),z=mix(7,-38,v),bay=abs(cos(v*pi*5)),n=bay**3,rx=(8.8-1.5*n)*sc,c=cos(a),s=max(0,sin(a));
+  return [rx*Math.sign(c)*abs(c)**.86,y0+(17.5-3.4*n*s)*sc*s**.8,z+.35*sin(a*2)*n]},150,190)
+ lace(p,vault(1,.75),{cells:[14,24],petals:8,glow:.0,move:'p.x+=.09*sin(p.z*.5+t*.5)*(1.-abs(s.x-.5)*1.2);p.y+=.07*sin(p.z*.8+t*.6);'})
+ const outer=lace(p,vault(1.42,-.4),{cells:[12,18],petals:10,density:.5,phase:2});outer.renderOrder=1
  const rose=new T.Group();p.add(rose);rose.position.set(0,9.4,-39);const d=doily(rose,11.2,{petals:24});motions.push(t=>d.rotation.z=t*.012)
  const ribs=[],pearls=[]
  for(let k=0;k<=5;k++){const z=7-45*(k/5)+(k===5?.2:0),f=u=>{const a=mix(-.03,1.03,u)*pi,c=cos(a),s=max(0,sin(a));return [7.3*Math.sign(c)*abs(c)**.86,.75+14.1*s**.8,z]};for(let j=0;j<3;j++)strand(ribs,u=>{const q=f(u);return [q[0]*(1-.012*j),q[1]-.12*j,q[2]+.05*j]},70,.03,{tone:1});for(let j=0;j<=64;j++)pearls.push([...f(j/64),j%8?.055:.17])}
@@ -161,11 +161,10 @@ function waiting(p,motions,{player}){
  threads(p,rail);beads(p,beadsAt.length,j=>beadsAt[j])
  const sun=new T.Mesh(new T.SphereGeometry(1,220,140),paint(`void main(){vec3 v=normalize(cameraPosition-W),n=normalize(N);float z=clamp(dot(n,v),0.,1.);float h=n.y+.02*fbm(n*9.);
   vec3 sd=normalize(vec3(as.x,.3,as.z));float side=1.+dot(n,sd);
-  vec3 c=mix(mix(ORBITAL,CYAN,.5),PEARL*1.1,smoothstep(.62,1.06,side+.16*dot(n,normalize(vec3(-sd.z,0.,sd.x))*-1.)));c=mix(BLUSH*.95,c,smoothstep(.62,.80,h));c=mix(c,CORAL*.95,.28*exp(-pow((h-.655)*16.,2.)));c*=.94+.1*sin(h*90.+fbm(n*14.)*5.)*smoothstep(1.,.5,h);
+  vec3 c=mix(mix(ORBITAL,CYAN,.5),PEARL*1.1,smoothstep(.62,1.06,side+.16*dot(n,normalize(vec3(-sd.z,0.,sd.x))*-1.)));c=mix(BLUSH*.95,c,smoothstep(.62,.80,h));c=mix(c,CORAL*.95,.28*exp(-sq((h-.655)*16.)));c*=.94+.1*sin(h*90.+fbm(n*14.)*5.)*smoothstep(1.,.5,h);
   c=mix(c,IVORY*2.4,pow(1.-z,7.));c=mix(here(normalize(vec3(-v.x,.03,-v.z)),2.),c,smoothstep(-3.,20.,W.y)*.62+.38);gl_FragColor=vec4(c,1.);}`))
  sun.scale.setScalar(150);sun.position.set(20,-160,-270);p.add(sun);sun.frustumCulled=false
- const limb=[];strand(limb,ring(0,0,0,1.004,0,0),240,.0022,{tone:1});
- let rise=0;motions.push((t,dt)=>{const h=U.hand.value,d=hypot(h.x-p.position.x,h.z-p.position.z),g=1-ss(26,58,d);sun.visible=p.visible&&g>.01;rise=g;sun.position.y=mix(-162,-92,rise)})
+ motions.push((t,dt)=>{const h=U.hand.value,d=hypot(h.x-p.position.x,h.z-p.position.z),g=1-ss(26,58,d);sun.visible=p.visible&&g>.01;sun.position.y=mix(-162,-92,g)})
  const gate=new T.Group();gate.position.set(3.3,5.82,-36);p.add(gate)
  door(gate,new T.CircleGeometry(3.05,96),0,{bend:.9,up:.16});const frame=new T.Mesh(band(3.22,.3,.5,160),nacre);frame.rotation.x=pi/2;gate.add(frame)
  const halo=[];for(let k=0;k<9;k++)strand(halo,ring(0,0,-.2-k*.12,3.6+k*.14),110,.016,{tone:.95,alpha:.9-k*.08});threads(gate,halo)

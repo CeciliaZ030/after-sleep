@@ -12,6 +12,7 @@ export function ink(hex,gain=1){
 }
 const glsl=hex=>{let v=ink(hex);return `vec3(${v.toArray().map(x=>x.toFixed(5)).join(',')})`}
 export const TONES=`
+float sq(float x){return x*x;}
 const vec3 PEARL=${glsl(0xf4e3d9)},IVORY=${glsl(0xf6eadf)},BLUSH=${glsl(0xebc0af)},CORAL=${glsl(0xe87868)},
  CYAN=${glsl(0x94b8cb)},ORBITAL=${glsl(0x416ca3)},COBALT=${glsl(0x233d69)},NIGHT=${glsl(0x1c171d)};
 `
@@ -24,7 +25,7 @@ export const HOURS=[
  H('02:12',[0x1b191f,0x29262f,0x5f4c50,0xeba88c,0x20304a],0xa8766a,[-.3,.02],[.75,.3,11,.4]),
  H('03:12',[0x11151f,0x162844,0x28507f,0xe3a088,0x11203a],0x35588a,[.36,.01],[1,.16,34,.1]),
  H('04:12',[0x3f6ba4,0x6b9dc7,0xb4d6e0,0xf6eadf,0x4783b0],0xfff6e8,[-.75,.42],[0,1,9,.7]),
- H('05:12',[0x1b3560,0x2b5a98,0x77aed0,0xf2ead9,0x1f4a7e],0x87acca,[.12,.03],[.5,.2,19,.6]),
+ H('05:12',[0x1b3560,0x2b5a98,0x77aed0,0xf2ead9,0x1f4a7e],0x87acca,[.12,.03],[.5,.2,34,.45]),
  H('06:12',[0x35609a,0x73a8ca,0xdcd0c6,0xf6c9ae,0x4f80a6],0xfbe2cf,[-.215,.135],[0,.66,8,.9]),
  H('00:00',[0x15182b,0x1f4072,0x4d86b8,0xf0d2bd,0x1b3b6b],0x6f98bd,[0,.05],[.9,.3,15,.4]),
 ]
@@ -66,9 +67,9 @@ vec3 skyAt(vec3 d,vec3 h[5],vec3 lit,vec3 s,vec4 k,float t){
  if(y>0.&&k.y>.01){
   vec3 p=vec3(d.x,d.y*2.7,d.z)*3.3+vec3(t*.006,0.,t*.004);
   float f=fbm(p),th=mix(.66,.4,k.y)+y*.62+.09*smoothstep(.09,.0,y),a=smoothstep(th,th+.075,f);
-  if(a>0.){float l=clamp((f-fbm(p+s*.2+vec3(0.,.24,0.)))*3.6+.46,0.,1.);
-   vec3 shade=mix(h[1],h[2],.6);c=mix(c,mix(shade,lit,l*l*(3.-2.*l)),a*mix(.5,.96,k.y)*smoothstep(.0,.05,y));}
-   c.g*=1.+2.*a*(1.-a*mix(.5,.96,k.y))*clamp((lit.r-lit.g)/max(lit.r,.01),0.,1.)*smoothstep(.0,.05,y);
+  if(a>0.){float l=clamp((f-fbm(p+s*.2+vec3(0.,.24,0.)))*3.6+.46,0.,1.);l*=l*(3.-2.*l);
+   float q=a*mix(.5,.96,k.y)*smoothstep(.0,.05,y);c=mix(c,mix(mix(h[1],h[2],.6),lit,l),q);
+   q*=l;c.g*=1.+1.7*q*(1.-q)*clamp((lit.r-lit.g)/max(lit.r,.01),0.,1.);}
   float cirrus=fbm(vec3(d.x*3.+d.z,y*26.+d.x*3.,d.z*3.)+4.);c=mix(c,mix(h[2],lit,.45),smoothstep(.5,.78,cirrus)*.3*exp(-abs(y-.13)*8.));
  }
  c+=lit*k.w*(pow(max(dot(d,s),0.),1400.)*5.+pow(max(dot(d,s),0.),90.)*.10);
@@ -91,7 +92,7 @@ vec3 air(vec3 c,vec3 w){vec3 d=w-cameraPosition;float r=length(d);d/=r;float dow
 // Two temperatures. Shade is orbital blue, light is pearl. The hour only decides how much of each.
 vec3 light(vec3 n){vec3 a=here(vec3(0.,.8,-.2),7.),b=here(normalize(vec3(as.x,.14,as.z)),5.);float day=dot(a,vec3(.3,.45,.25)),low=dot(b,vec3(.3,.45,.25));
  vec3 s=normalize(vec3(as.x,0.,as.z)),L=normalize(s*.55+vec3(-s.z,0.,s.x)*-.45+vec3(0.,.75,0.));float k=smoothstep(-.35,.95,dot(n,L));
- float e=.30+.46*min(day,1.6)+.16*min(low,1.8);k*=k*.96;vec3 c=mix(mix(COBALT,ORBITAL,.62+.2*n.y)*(.55+.6*e),PEARL*1.12,k);c.g*=1.+.44*k*(1.-k);return c*e+mix(BLUSH,IVORY,.55)*min(low,1.4)*.14*pow(max(dot(n,s),0.),2.);}
+ float e=.30+.46*min(day,1.6)+.16*min(low,1.8);k*=k*.96;vec3 c=mix(mix(COBALT,ORBITAL,.62+.2*n.y)*(.55+.6*e),PEARL*1.12,k);c.g*=1.+.44*k*(1.-k);return c*e+mix(BLUSH,IVORY,.55)*min(low,1.4)*.14*sq(max(dot(n,s),0.));}
 float reach(vec3 w,float r){float d=distance(w,hand);return exp(-d*d/(r*r));}
 `
 export const VERT=`varying vec3 W,N,P;void main(){vec4 p=vec4(position,1.);vec3 n=normal;P=position;
@@ -139,13 +140,12 @@ function blend(w,a){
  const az=a+h.sun[0];o.s.add(new V(sin(az)*cos(h.sun[1]),sin(h.sun[1]),-cos(az)*cos(h.sun[1])).multiplyScalar(q));o.k.add(new T.Vector4(...h.k).multiplyScalar(q))})
  o.s.normalize();return o
 }
-export function hourAt(x,z,dt,agree=0,yaw=0,pick={a:-1,b:-1}){
+export function hourAt(x,z,dt,agree=0,pick={a:-1,b:-1}){
  state.agree=dt===null?agree:state.agree+(agree-state.agree)*(1-Math.exp(-dt*.9))
  U.agree.value=state.agree;
- let {w,a}=weights(x,z),o=Array(9).fill(0);const only=k=>o.map((_,j)=>+(j===k))
- const zero=o;if(pick.a>=0)w=only(pick.a)
+ let {w,a}=weights(x,z);const only=k=>Array.from({length:9},(_,j)=>+(j===k));if(pick.a>=0)w=only(pick.a)
  // The Atelier stands between shores, so its floor holds the day.
- o=zero.slice();w.forEach((q,j)=>{o[j===8?5:(j+4)%8]+=q*(1-state.agree);o[j]+=q*state.agree});if(pick.b>=0)o=zero.map((_,j)=>+(j===pick.b))
+ let o=Array(9).fill(0);w.forEach((q,j)=>{o[j===8?5:(j+4)%8]+=q*(1-state.agree);o[j]+=q*state.agree});if(pick.b>=0)o=only(pick.b)
  const ease=dt===null?1:1-Math.exp(-dt*1.7)
  for(let [p,s] of [['a',blend(w,a)],['b',blend(o,a)]]){
   // Water cools what it keeps.

@@ -1,7 +1,6 @@
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
-import {time,U,dome,bake,hourAt,underOther,HOURS} from './sky.js'
-import {COMMON,TONES,LIFT,GAIN} from './sky.js'
+import {time,U,dome,bake,hourAt,underOther,HOURS,COMMON,TONES,LIFT,GAIN} from './sky.js'
 import {build,door,threads,strand,ring,pearl,beads,boxes,nacre,porcelain,chrome,coral,paint} from './places.js'
 import {buildAtelier,formNames} from './atelier.js'
 const $=s=>document.getElementById(s), pi=Math.PI, tau=2*pi, V=T.Vector3, R=108, arc=pi/4
@@ -17,8 +16,6 @@ scene.add(dome)
 function mesh(g,m,par=scene,x=0,y=0,z=0){
  const o=new T.Mesh(g,m);o.position.set(x,y,z);par.add(o);return o
 }
-const cube=new T.BoxGeometry(),ball=new T.SphereGeometry(1,36,22)
-function basic(c,intensity=1){return new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(intensity)})}
 let seed=32;function rand(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
 function canvasTex(w,h,fn){let c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t}
 const halo=canvasTex(128,128,c=>{let g=c.createRadialGradient(64,64,0,64,64,64);for(let [a,b] of [[0,1],[.12,.67],[.33,.27],[1,0]])g.addColorStop(a,'rgba(255,255,255,'+b+')');c.fillStyle=g;c.fillRect(0,0,128,128)})
@@ -89,8 +86,19 @@ for(let j=0;j<attr.count;j++){
 }
 mc.putImageData(mapData,0,0)
 terrain.setAttribute('color',new T.BufferAttribute(rgb,3));terrain.computeVertexNormals()
+// One set of vertices, a hundred tiles. Only the tiles in view are drawn, in the frame and in its reflections.
+function coast(g,m){
+ const M=10,cell=N/M,a=attr
+ for(let q=0;q<M;q++)for(let p=0;p<M;p++){
+  const idx=[],box=new T.Box3(),v=new V();let wet=true
+  for(let j=q*cell;j<(q+1)*cell;j++)for(let i=p*cell;i<(p+1)*cell;i++){const k=j*sz+i;idx.push(k,k+sz,k+1,k+sz,k+sz+1,k+1)}
+  for(let j=q*cell;j<=(q+1)*cell;j++)for(let i=p*cell;i<=(p+1)*cell;i++){box.expandByPoint(v.fromBufferAttribute(a,j*sz+i));if(v.y>SEA-1.2)wet=false}
+  if(wet)continue // always under the waves
+  const t=new T.BufferGeometry();for(const n of ['position','normal','color'])t.setAttribute(n,g.attributes[n]);t.setIndex(idx);t.boundingBox=box;t.boundingSphere=box.getBoundingSphere(new T.Sphere());mesh(t,m)
+ }
+}
 // The coast is raked like a garden. One engraved line for every step of height.
-mesh(terrain,paint(`uniform vec2 centres[8];float focus(vec2 p){float d=99.;for(int i=0;i<8;i++)d=min(d,distance(p,centres[i]));return d;}
+coast(terrain,paint(`uniform vec2 centres[8];float focus(vec2 p){float d=99.;for(int i=0;i<8;i++)d=min(d,distance(p,centres[i]));return d;}
 varying vec3 tint;void main(){vec3 v=normalize(cameraPosition-W),n=normalize(N);float dist=length(cameraPosition-W);
  vec3 amb=light(normalize(n*vec3(1.5,1.,1.5)));vec3 c=tint*amb*1.3;
  float h=W.y/.34+noise(vec3(W.xz*.35,1.))*.25,e=fwidth(h),l=1.-smoothstep(.02+e*.4,.04+e*1.5,abs(fract(h)-.5));l*=1.-smoothstep(.25,.7,e);
@@ -115,7 +123,6 @@ function underfoot(x,z){
  return h
 }
 const secrets=[],motions=[],discoveries=['You can hear the space between two keystrokes.','The missing frame shows you asleep.','Light from a sun that went out yesterday.','There is a pearl inside every frequency.','Someone is breathing on the line.','Below you, the sky is still awake.','The thread unravels into a single note.','Departure delayed by one more dream.']
-function drift(o,h=.3,s=.35){let y=o.position.y;motions.push(t=>o.position.y=y+h*sin(t*s))}
 const stage=new T.Group();scene.add(stage)
 let near=-1,studio=false
 const tuned=Array(6).fill(false),{forms,canticle,on}=buildAtelier({scene,stage,motions,player:player,label})
@@ -160,7 +167,6 @@ for(let i=0;i<8;i++){
  const l=[],b=[];for(let s of [-1,1])for(let k=0;k<9;k++){const f=u=>{const j=30.5+(k+u)*6.45;return [s*2.22,bridge(j)+1.15-3.2*u*(1-u)*.42,R-j]};strand(l,f,14,.024,{tone:.9});const q=f(0);strand(l,u=>[q[0],q[1]-1.15*u,q[2]],1,.03,{tone:.9});for(let e=0;e<12;e++)b.push([...f(e/12),e?.036:.13])}
  threads(p,l);beads(p,b.length,j=>b[j])
  }
- if(i===7){let counter=label(p,'',-6.1,2.5,-9,4.6,.22),prev=-1;motions.push(t=>{let n=59-floor(t)%59;if(prev===n)return;prev=n;let tex=counter.material.map,c=tex.image.getContext('2d');c.clearRect(0,0,1024,128);c.fillStyle='#233d69';c.fillText('0 8       0 0 : '+String(n).padStart(2,'0'),512,64);tex.needsUpdate=true})}
 }
 let lastVoice=-1
 function sing(){
@@ -186,10 +192,10 @@ water.material.vertexShader=`uniform mat4 textureMatrix;varying vec4 ref;varying
 water.material.fragmentShader=COMMON+`uniform sampler2D tDiffuse;varying vec4 ref;varying vec3 W;void main(){vec3 v=normalize(cameraPosition-W);float r=length(cameraPosition-W);
  float a=noise(vec3(W.xz*1.1,t*.34))-.5,b=noise(vec3(W.zx*2.3+7.,t*.5))-.5;vec2 g=vec2(a+.45*b,b*.6-a*.5);g+=.12*vec2(sin(W.z*5.+t*1.7+a*7.),cos(W.x*3.+t));
  vec2 uv=ref.xy/ref.w+g*vec2(.014,.03)/(1.+r*.03);vec3 m=texture2D(tDiffuse,clamp(uv,.004,.996)).rgb;float f=pow(1.-clamp(v.y,0.,1.),2.5);
- vec3 c=mix(COBALT*.34,m,.66+.34*f);float d=distance(W.xz,hand.xz);c+=mix(IVORY,CORAL,.6)*exp(-pow((d-1.1-.5*sin(t*1.3))*5.,2.))*.35;
+ vec3 c=mix(COBALT*.34,m,.66+.34*f);float d=distance(W.xz,hand.xz);c+=mix(IVORY,CORAL,.6)*exp(-sq((d-1.1-.5*sin(t*1.3))*5.))*.35;
  gl_FragColor=vec4(air(c,W),1.);}`
 // Planar reflection, refracted shallow colour, depth-sensitive foam and a counted glitter.
-const sea=new Reflector(new T.PlaneGeometry(1400,1400,360,360),{textureWidth:640,textureHeight:360,multisample:0,clipBias:.001})
+const sea=new Reflector(new T.PlaneGeometry(1400,1400,280,280),{textureWidth:640,textureHeight:360,multisample:0,clipBias:.001})
 {const p=sea.geometry.attributes.position;for(let j=0;j<p.count;j++){const w=v=>{const u=v/700;return 700*u*(.28+.72*u*u)};p.setX(j,w(p.getX(j)));p.setY(j,w(p.getY(j)))}sea.geometry.computeBoundingSphere()}
 sea.rotation.x=-pi/2;sea.position.y=SEA;scene.add(sea)
 const reflectSea=sea.onBeforeRender,reflectPool=water.onBeforeRender
@@ -269,15 +275,16 @@ let stepAt=0,stepLast=new V()
 function touch(p){touched.value.set(p.x,p.y,p.z,time.value)}
 const persist={value:.5}
 const develop=screen({tex:{value:null},prev:{value:null},depth:{value:target.depthTexture},inv:{value:new T.Matrix4()},eye:{value:new V()},keep:{value:0},touched,foot:{value:steps6},t:time},TONES+`varying vec2 u;uniform sampler2D tex,prev,depth;uniform mat4 inv;uniform vec3 eye;uniform vec4 touched,foot[6];uniform float keep,t;
-void main(){vec3 c=texture2D(tex,u).rgb;float z=texture2D(depth,u).r;
+bool bad(vec3 c){return any(isnan(c))||any(isinf(c));}
+void main(){vec3 c=texture2D(tex,u).rgb;float z=texture2D(depth,u).r;if(bad(c))c=texture2D(tex,u+vec2(.004,0.)).rgb;if(bad(c))c=vec3(0.);c=clamp(c,0.,64.);
  if(z<.99999){vec4 q=inv*vec4(vec3(u,z)*2.-1.,1.);vec3 p=q.xyz/q.w;
   float a=t-touched.w;if(a>=0.&&a<7.){float d=distance(p,touched.xyz),r=a*13.*(1.-a*.045),w=.16+a*.34,e=exp(-a*.62);
-   float front=exp(-pow((d-r)/w,2.)),wake=exp(-pow((d-r+w*3.2)/(w*.7),2.))*.42+exp(-pow((d-r+w*6.)/(w*.6),2.))*.2;
+   float front=exp(-sq((d-r)/w)),wake=exp(-sq((d-r+w*3.2)/(w*.7)))*.42+exp(-sq((d-r+w*6.)/(w*.6)))*.2;
    vec3 ink=mix(CORAL*1.5,PEARL*1.35,smoothstep(.0,2.6,a));c=mix(c,c*.6+ink,front*e*.9);c+=PEARL*wake*e*.5;}
-  for(int i=0;i<6;i++){float b=t-foot[i].w;if(b<0.||b>3.2)continue;float d=distance(p,foot[i].xyz);if(d>6.)continue;float r=b*1.75;c=mix(c,mix(CORAL*1.1,BLUSH,smoothstep(.2,1.6,b)),clamp((exp(-pow((d-r)*9.,2.))+.45*exp(-pow((d-r*.66)*11.,2.)))*exp(-b*1.2),0.,1.)*.75);}
+  for(int i=0;i<6;i++){float b=t-foot[i].w;if(b<0.||b>3.2)continue;float d=distance(p,foot[i].xyz);if(d>6.)continue;float r=b*2.1;c=mix(c,mix(CORAL*1.1,BLUSH,smoothstep(.2,1.6,b)),clamp((exp(-sq((d-r)*9.))+.45*exp(-sq((d-r*.66)*11.)))*exp(-b*1.2),0.,1.)*.75);}
  }
  // Light leaves slowly. Darkness never smears.
- if(keep>.001){vec3 o=texture2D(prev,u).rgb;c=max(c,mix(c,o,keep));}
+ if(keep>.001){vec3 o=texture2D(prev,u).rgb;if(!bad(o))c=max(c,mix(c,o,keep));}
  gl_FragColor=vec4(c,1.);}`)
 const exposure={value:1},film={value:.05},halation={value:.48},seam={value:new T.Vector3(1,.5,.5)}
 const fx=screen({tint:{value:new V(1,1,1)},exposure,film,halation,seam,blurred:{value:bloomB.texture},held:{value:held.texture},tex:{value:null},px:{value:new T.Vector2()},t:time},TONES+`varying vec2 u;uniform sampler2D tex,blurred,held;uniform vec3 tint,seam;uniform float exposure,film,halation;uniform vec2 px;uniform float t;
@@ -473,8 +480,8 @@ function coastUpdate(i,x,z,dt){
  const title=balcony?(tuned.every(Boolean)?'The Choir':'Apogee'):r<6?'The Axis':studio?'The Atelier':swim?'Open Water':r<82?'The Lagoon':names[i]
  if($('title').textContent!==title){$('title').textContent=title;announce()}
  hand.set(player.x,player.y-2.24+jump+.35,player.z)
- if(!jump&&!swim&&stepLast.distanceTo(hand)>1.5){stepLast.copy(hand);steps6[stepAt++%6].set(hand.x,hand.y-.3,hand.z,clock)}
- hourAt(player.x,player.z,jumpHour?null:dt,agreed(),yaw,pick);
+ if(!jump&&!swim&&stepLast.distanceTo(hand)>1.5){const q=hand.clone().sub(stepLast);q.y=0;q.setLength(q.length()<4?2.6:0).add(hand);stepLast.copy(hand);steps6[stepAt++%6].set(q.x,underfoot(q.x,q.z)+.03,q.z,clock)}
+ hourAt(player.x,player.z,jumpHour?null:dt,agreed(),pick);
  motions.forEach(f=>f(clock,jumpHour?null:dt));jumpHour=false;score(dt)
 }
 
@@ -567,7 +574,7 @@ function viewFrom(pos,y,p,dt=null){
  rooms.forEach((o,j)=>{let d=hypot(pos.x-o.position.x,pos.z-o.position.z);o.visible=d<121})
  water.visible=rooms[5].visible&&pos.distanceTo(rooms[5].position)<54
  beacons.forEach(o=>o.visible=false);secrets.forEach(o=>o.visible=false)
- hourAt(pos.x,pos.z,jumpHour?null:dt,+(canticle.visible&&pos.y>18||home),y,pick)
+ hourAt(pos.x,pos.z,jumpHour?null:dt,+(canticle.visible&&pos.y>18||home),pick)
  motions.forEach(f=>f(clock,jumpHour?null:dt));jumpHour=false
 }
 function fly(dt){

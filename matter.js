@@ -15,7 +15,7 @@ const nacreFrag=(body,mirror,extra='')=>`void main(){
  ${extra}
  float q=reach(W,4.2);c=mix(c,c*vec3(1.18,.82,.72)+CORAL*.12,q*.5);
  gl_FragColor=vec4(air(c,W),1.);}`
-export const nacre=paint(nacreFrag('vec3 c=mix(light(n)*1.15,PEARL*vec3(.86,.85,.80),.5);c+=BLUSH*exp(-pow(dot(n,-normalize(as+vec3(-.2,.7,.1)))-.62,2.)*22.)*.12*z;','.13+.7*f'))
+export const nacre=paint(nacreFrag('vec3 c=mix(light(n)*1.15,PEARL*vec3(.86,.85,.80),.5);c+=BLUSH*exp(-sq(dot(n,-normalize(as+vec3(-.2,.7,.1)))-.62)*22.)*.12*z;','.13+.7*f'))
 export const chrome=paint(nacreFrag('vec3 c=ORBITAL*.4;','.93','c*=.9;'))
 export const porcelain=paint(nacreFrag('vec3 c=light(n);','.05+.62*f'),{side:D})
 export const ink=paint(nacreFrag('vec3 c=COBALT*(.3+amb*.4)*mix(.5,1.1,key);','.16+.7*f'),{side:D})
@@ -46,7 +46,7 @@ void main(){vec3 A=(modelMatrix*vec4(a,1.)).xyz,B=(modelMatrix*vec4(b,1.)).xyz;
 const threadFrag=`varying float thin,side,u,ph,tone,fade;uniform float pulse,gain;void main(){
  float s=abs(side);vec3 low=mix(ORBITAL,CYAN,.35);vec3 c=mix(low,IVORY*1.12,clamp(tone,0.,1.));if(tone>1.5)c=CORAL*1.35;
  c*=.55+.5*(1.-s*s);c=mix(c,here(normalize(vec3(0.,.3,-1.)),6.),.12);
- float b=pulse>0.?exp(-pow((fract(u*1.+ph-t*pulse)-.5)*46.,2.)):0.;
+ float b=pulse>0.?exp(-sq((fract(u*1.+ph-t*pulse)-.5)*46.)):0.;
  float h=reach(W,5.);c+=mix(IVORY*2.4,CORAL*3.,h)*b;c=mix(c,CORAL*1.5,h*.75);
  float a=thin*fade*(1.-smoothstep(.45,1.,s))*gain*(1.+b*3.);
  float r=distance(W,cameraPosition);a*=exp(-pow(r*haze*.8,1.5));gl_FragColor=vec4(c,clamp(a,0.,1.));}`
@@ -83,11 +83,11 @@ export function silk(parent,geo,{phase=0,move='float a=s.x*7.+t*.4+phase;p.z+=.5
  float z=clamp(dot(n,v),0.,1.),g=1.-z;vec3 through=here(-v,3.5),r=other(reflect(-v,n),3.);
  float weft=.5+.5*sin(s.y*900.),fold=smoothstep(.15,.95,z);
  vec3 c=mix(through*1.05,mix(ORBITAL,BLUSH,warmth),.42)*mix(.62,1.12,fold);
- c=mix(c,r,.16+.38*pow(g,2.));c+=IVORY*pow(max(dot(reflect(-v,n),normalize(as+vec3(0.,.8,0.))),0.),14.)*.34;
+ c=mix(c,r,.16+.38*sq(g));c+=IVORY*pow(max(dot(reflect(-v,n),normalize(as+vec3(0.,.8,0.))),0.),14.)*.34;
  float hem=smoothstep(.972,.985,max(abs(s.y-.5),0.)*2.);c=mix(c,IVORY,hem*.8);
  float a=alpha*(.42+.58*pow(g,1.3))+hem*.35+.03*weft;c=mix(c,CORAL*1.1,reach(W,4.)*.45);
  gl_FragColor=vec4(air(c,W),clamp(a,0.,1.)*smoothstep(0.,.02,s.x)*smoothstep(1.,.98,s.x));}`,{vert:clothVert(move),transparent:true,depthWrite:false,side:D,uniforms:{phase:{value:phase},alpha:{value:alpha},warmth:{value:warm}}}))
- o.renderOrder=2;o.frustumCulled=false;parent.add(o);return o
+ o.renderOrder=2;geo.computeBoundingSphere();geo.boundingSphere.radius+=1.5;parent.add(o);return o
 }
 // ---- Lace. Structure made of holes: hexagonal ground, rosettes, picot edge, a pearl where threads agree.
 const LACE=`
@@ -112,7 +112,7 @@ export function lace(parent,geo,{cells=[14,24],petals=8,move='',phase=0,tone='IV
  c=mix(c,other(reflect(-v,n),4.),.12);c+=${tone}*${glow.toFixed(2)};
  c=mix(c,IVORY*1.45+other(reflect(-v,n),2.)*.3,pearl);float h=reach(W,5.);c=mix(c,CORAL*1.25,h*.8);
  a=max(a*${density.toFixed(2)},pearl);if(a<.012)discard;gl_FragColor=vec4(air(c,W),clamp(a,0.,1.));}`,{vert:clothVert(move),transparent:true,depthWrite:false,side:D,uniforms:{phase:{value:phase}}}))
- o.renderOrder=2;o.frustumCulled=false;parent.add(o);return o
+ o.renderOrder=2;geo.computeBoundingSphere();geo.boundingSphere.radius+=1.5;parent.add(o);return o
 }
 // Radial lace. One gesture repeated around a centre.
 export function doily(parent,r,{tone='IVORY',petals=24,alpha=1}={}){
@@ -134,7 +134,7 @@ export function skin(parent,geo,{move='',phase=0}={}){
  vec3 dye=normalize(vec3((s.x-.5)*1.7,.03+P.y*.06,-1.));vec3 c=mix(other(dye,0.)*.85+ORBITAL*.2+stars(dye,1.4,t)*1.5,other(normalize(r),1.),clamp(f*.8,0.,1.));float day=dot(n,normalize(vec3(-.62,.5,.6)));c*=.38+1.15*smoothstep(-.6,.9,day);c+=ORBITAL*.7*smoothstep(.2,1.,day)+PEARL*1.1*pow(max(day,0.),14.);
  c+=IVORY*pow(max(dot(reflect(-v,n),normalize(as+vec3(0.,.6,0.))),0.),90.)*1.8;c+=CYAN*pow(1.-z,5.)*.55;
  c=mix(c,CORAL*1.2,reach(W,4.)*.5);gl_FragColor=vec4(mix(c,air(c,W),.3),1.);}`,{vert:clothVert(move),side:D,uniforms:{phase:{value:phase}}}))
- o.frustumCulled=false;parent.add(o);return o
+ geo.computeBoundingSphere();geo.boundingSphere.radius+=1.5;parent.add(o);return o
 }
 // ---- Horizon. A door is a cut in this hour. You see the next one through it.
 export function door(parent,geo,hour,{az=0,bend=.25,up=0,split=0}={}){
@@ -144,7 +144,7 @@ export function door(parent,geo,hour,{az=0,bend=.25,up=0,split=0}={}){
  if(seam>0.){float y=q.y+.03;float wob=.004*sin(q.x*60.+t*2.)+.003*sin(q.x*23.-t);line=exp(-abs(y+wob)*170.);
   if(y+wob>0.)c=skyAt(normalize(vec3(q.x*.9+ds.x,y*.92+.012,-1.)),dh,dl,ds,dk,t);
   else{float k=-y;float rip=(noise(vec3(q.x*(3.+9.*(1.-k)),1.4/max(k,.012),t*.5))-.5);vec3 m=normalize(vec3(q.x*.9+rip*.2,k*1.05+.02+rip*.16*(1.-k),-1.));c=mix(here(m,0.)*.94+stars(m,ak.x*.7,t),skyAt(m,dh,dl,ds,dk,t),one);
-   float path=exp(-pow((q.x-.0)*(4.-2.2*k),2.));c+=dl*path*smoothstep(.15,.5,rip)*1.6;}
+   float path=exp(-sq((q.x-.0)*(4.-2.2*k)));c+=dl*path*smoothstep(.15,.5,rip)*1.6;}
   c+=IVORY*line*1.6;}
  else c=skyAt(e,dh,dl,ds,dk,t)+stars(e,dk.x,t);
  float rim=smoothstep(.975,1.,r);c=mix(c,IVORY*1.5,rim*.9);gl_FragColor=vec4(air(c,W),1.);}`,
