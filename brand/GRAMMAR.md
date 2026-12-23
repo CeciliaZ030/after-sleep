@@ -10,7 +10,7 @@ In the game this is literal. Eight shores are eight hours, from 23:12 to 06:12. 
 
 In the product it is a structure. What you asked for is above the line. What the system will do is below it. A good transaction is the moment both halves match.
 
-## Seven rules
+## Eight rules
 
 1. **One seam.** A composition has one horizon. Two states meet there. If there are two seams, there are two compositions.
 2. **Hard holds soft.** A precise structure carries something soft and alive. Pearl in fine rings. Cloth in a geometric vault. Either one alone is incomplete.
@@ -19,6 +19,7 @@ In the product it is a structure. What you asked for is above the line. What the
 5. **Coral can fill a scene, but only one coral thing can be pressed.** In a product, coral marks the one action. When it is settled, coral becomes pearl.
 6. **Light comes from inside.** Pearl has no mirror and no hard white dots. Milk, sea green, rose, apricot and steel sit in layers without edges, inside a warm rim.
 7. **The machine is slow. The hand is quick.** Response starts at once. Consequence arrives in its own time. Rings in the sand appear only where a person walks.
+8. **A place wakes when a body does something.** It is one thing: climb, step in, hold still, let go, lie down. The answer is slow, it is permanent, and every other place can see it.
 
 Film grain is part of every picture. It is not used in product UI.
 

@@ -10,7 +10,7 @@ Eight shores are eight hours of one night, from 23:12 to 06:12. Every surface re
 | The Archive | Veil | A book stands open and every page kept one second of daylight |
 | The Observatory | Orbit | An instrument wide enough to hold an evening while morning has started outside |
 | The Garden | Pearl | One drop is about to fall with the whole morning inside it, upside down |
-| The Exchange | Thread | Every line on the coast passes through one eye |
+| The Exchange | Thread | One silk is drawn through the eye of a needle and fills the sky |
 | The Pool | Ripple | Two hands lifted the water and the night came with it |
 | The Cathedral | Veil | A vault made of the gaps between threads |
 | The Waiting Room | Horizon | A pearl and its reflection make an eye, and the door is its pupil |
@@ -25,6 +25,23 @@ Follow the four bridges out to the eight original landscapes. You can walk aroun
 
 WASD walks. Drag or use the arrow keys to look. Hold Shift to run, Space to jump. M opens the map, R recenters, H hides the walking interface. On touchscreens use the stick and drag the scene.
 
+## The shores wake
+
+Each shore sleeps until you do one thing with your body there. It stays awake for the session and the other shores can see it. None of this is needed for the ending.
+
+| Shore | What to do |
+|---|---|
+| The Terminal | Walk into the wave and keep walking up. Step on the pearl key at the crest. Space lets go |
+| The Archive | Walk between the pages, then step inside |
+| The Observatory | Step on the moon under the ring. Hold still when it crosses the evening |
+| The Garden | Walk under the drop and look inside |
+| The Exchange | Take hold of the threads |
+| The Pool | Climb the stairs and let go. You fall into the other side, and Surface brings you back |
+| The Cathedral | Hold the second thread at the far end of the nave |
+| The Waiting Room | Lie down on the pearl. If the other seven are awake, morning comes |
+
+You can also dive anywhere in open water. When four shores are awake, wait on a bridge and the Tide will come to you.
+
 ## Director
 
 Press C or use Director. Fly with WASD and Q/E for vertical motion. Choose a preset for a new viewpoint. Drag to frame your shot. On touch, use the stick and Rise or Descend. Fold with H. Exit with C, Escape or Exit. Your walking position is preserved. Lighting and film settings persist until reset. Sky above and Sky in the water place any shore under any two hours. Light persistence sets how long a highlight stays on the film. Move, The night plays a ten-shot film joined by seams and can also be exported.
@@ -33,4 +50,4 @@ Stills include the rendered scene without interface overlays. They preserve the 
 
 ## Build and verification
 
-Run npm ci with Node.js 20+, then python3 build.py. The build uses the included Atlas font files and license notices. sky.js holds the nine hours and the analytic sky. matter.js holds the materials. places.js and atelier.js hold the shores and the six forms. main.js holds the terrain, water, compositor, controls, camera and encoder. ui.html contains the interface and dependency notices. The thumbnails are captured from gameplay. For the regression test run npm i --no-save playwright-core, then node verify.mjs. Set CHROME to a Chrome or Chromium path if it is not /usr/bin/google-chrome. Seven independent parts cover the coast walk, six tunings and the Choir, all thresholds with keepsakes, notes and the ending, real keyboard entry, Director stills, the silent loop and touch.
+Run npm ci with Node.js 20+, then python3 build.py. The build uses the included Atlas font files and license notices. sky.js holds the nine hours and the analytic sky. matter.js holds the materials. places.js and atelier.js hold the shores and the six forms. life/ holds one file for each shore's waking, the other side, the Tide, the ground up close and the small finds. sound.js makes every sound in the browser. main.js holds the terrain, water, compositor, controls, camera and encoder. The plan for the world is in [brand/WORLD.md](brand/WORLD.md). dev/look.mjs photographs and films the real game, and dev/listen.mjs renders and measures its sound. ui.html contains the interface and dependency notices. The thumbnails are captured from gameplay. For the regression test run npm i --no-save playwright-core, then node verify.mjs. Set CHROME to a Chrome or Chromium path if it is not /usr/bin/google-chrome. Seven independent parts cover the coast walk, six tunings and the Choir, all thresholds with keepsakes, notes and the ending, real keyboard entry, Director stills, the silent loop and touch.
