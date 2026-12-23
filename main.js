@@ -3,7 +3,7 @@ import {Reflector} from 'three/addons/objects/Reflector.js'
 import {ENGRAVE} from './engrave.js'
 import {buildHeavens} from './heavens.js'
 import {time,U,nightfall,dome,bake,hourAt,underOther,HOURS,COMMON,TONES,LIFT,GAIN} from './sky.js'
-import {build,door,threads,strand,ring,pearl,beads,boxes,nacre,porcelain,chrome,coral,paint} from './places.js'
+import {build,door,threads,strand,ring,pearl,nacre,coral,paint} from './places.js'
 import {buildAtelier,formNames} from './atelier.js'
 import {buildUnder} from './life/under.js'
 import {createSound,notes} from './sound.js'
@@ -11,6 +11,7 @@ import {sandShader,ground} from './life/ground.js'
 import finds from './life/finds.js'
 import {isles} from './life/isles.js'
 import {meadow,shallows} from './life/meadow.js'
+import {crossing,threshold,verge,keepsake} from './life/connections.js'
 import tide from './life/tide.js'
 import {trail as lightPath} from './life/trail.js'
 import {buildLives} from './life/index.js'
@@ -199,19 +200,13 @@ for(let i=0;i<8;i++){
  let q=new T.Group();p.add(q);q.position.set(...pos[i]);beacons.push(q)
  pearl(q,0,0,0,.15,coral);{const l=[];strand(l,ring(0,0,0,.37),60,.012,{tone:1});threads(q,l)}glow(q,0,0,0,1.5,0xe87868,.55)
  let star=new T.Group(),a=i%2?-20:20;scene.add(star);let [u,v]=xyz(i,a,-.48);star.position.set(u,2.18,v)
- mesh(new T.OctahedronGeometry(.37),chrome,star).scale.y=1.53;secrets.push(star)
- {const l=[];strand(l,ring(0,0,0,.72,pi/2),60,.012,{tone:1});threads(star,l)}
+ keepsake(star,i);secrets.push(star)
  // A threshold shows the hour it leads to.
  if(i<7){const s=i%2?20:-20,g=new T.Group();p.add(g);g.position.set(s,2.42,-.48)
   door(g,new T.CircleGeometry(2.2,80),(i+1)%8,{az:i*arc})
-  beads(g,64,j=>[2.3*cos(j*tau/64),2.3*sin(j*tau/64),.02,j%8?.045:.14]);const l=[];for(let k=0;k<5;k++)strand(l,ring(0,0,-.1*k,2.55+k*.13),90,.014,{tone:.95,alpha:.9-.14*k});threads(g,l)}
- // A string of pearls keeps the coast road.
- for(let sign of [-1,1])beads(p,40,j=>{let a=(j/40-.5)*arc,r=roadR(i*arc+a)+sign*1.78;return [r*sin(a),.12,R-r*cos(a),j%10?.05:.15]})
- if(i%2===0){
- boxes(p,58,porcelain,(o,j)=>{o.position.set(0,bridge(j+31)-.14,R-j-31);o.scale.set(4.58,.03,1.03)})
- const l=[],b=[];for(let s of [-1,1])for(let k=0;k<9;k++){const f=u=>{const j=30.5+(k+u)*6.45;return [s*2.22,bridge(j)+1.15-3.2*u*(1-u)*.42,R-j]};strand(l,f,14,.024,{tone:.9});const q=f(0);strand(l,u=>[q[0],q[1]-1.15*u,q[2]],1,.03,{tone:.9});for(let e=0;e<12;e++)b.push([...f(e/12),e?.036:.13])}
- threads(p,l);beads(p,b.length,j=>b[j])
- }
+  threshold(g)}
+ verge(p,i,R,arc,roadR)
+ if(i%2===0)crossing(p,R,bridge)
 }
 // One thing at a time may carry the body. It returns the eye, and the frame the eye stands in.
 let carrier=null,offer=null
