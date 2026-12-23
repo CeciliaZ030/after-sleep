@@ -23,7 +23,7 @@ export default function terminal({room,far,parts:{cols,meshes,mat},player,touch,
  const button=pearl(top,0,0,0,.62,coral);button.scale.y=.34
  mat.uniforms.crest.value.copy(toWorld(spot))
  // Awake, seen from everywhere: keys that let go of the crest and go on up.
- const N=46,rise=boxes(far,N,porcelain,(o,j)=>{const u=j/(N-1),a=u*4.4;o.position.set(10+u*9+sin(a)*(4+u*11),spot.y+3+u*74,-34-cos(a)*(4+u*10));o.rotation.set(a*.7,a,u*2.2);const s=1.35*(1-u*.72);o.scale.set(s,s*.66,s)});rise.visible=false
+ const N=24,rise=boxes(far,N,orient,(o,j)=>{const u=j/(N-1),a=u*3.6;o.position.set(12+u*26+sin(a)*(6+u*22),spot.y+7+u*112,-38-cos(a)*(6+u*18));o.rotation.set(a*.7,a,u*2.2);const s=5*(1-u*.66);o.scale.set(s,s*.66,s)});rise.visible=false
  const base=[];{const m=new T.Matrix4();for(let j=0;j<N;j++){rise.getMatrixAt(j,m);base.push(m.clone())}}
  const m4=new T.Matrix4(),turn=new T.Matrix4()
  function wave(dt,i){
@@ -52,6 +52,7 @@ export default function terminal({room,far,parts:{cols,meshes,mat},player,touch,
    const w=awake[0]?(dt===null?99:t-wokeAt):-1;mat.uniforms.woke.value=w;top.position.copy(spot).addScaledVector(up,(1.05-.34*min(1,max(0,w)*2.5)+(w<0?.07*sin(t*1.6):0))*goal.s)
    rise.visible=w>2;if(rise.visible){const g=min(1,(w-2)/9);for(let j=0;j<N;j++){const q=max(0,min(1,g*2.2-j/N*1.2));m4.copy(base[j]);m4.elements[13]=spot.y+(m4.elements[13]-spot.y)*q+.5*sin(t*.4+j*.6);turn.makeRotationY(t*.05+j);m4.multiply(turn);const s=q*q*(3-2*q);for(let e=0;e<12;e++)if(e%4<3)m4.elements[e]*=s;rise.setMatrixAt(j,m4)}rise.instanceMatrix.needsUpdate=true}
   },
+  where:()=>[c,r],
   reset(){mode=null;wokeAt=-1;button.material=coral;for(const m of meshes){const b=m.geometry.attributes.born;b.array.fill(-99);b.needsUpdate=true}}
  }
 }
