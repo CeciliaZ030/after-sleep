@@ -5,6 +5,9 @@ import {build,door,threads,strand,ring,pearl,beads,boxes,nacre,porcelain,chrome,
 import {buildAtelier,formNames} from './atelier.js'
 import {buildUnder} from './life/under.js'
 import {createSound,notes} from './sound.js'
+import {sandShader,ground} from './life/ground.js'
+import finds from './life/finds.js'
+import tide from './life/tide.js'
 import {buildLives} from './life/index.js'
 const $=s=>document.getElementById(s), pi=Math.PI, tau=2*pi, V=T.Vector3, R=108, arc=pi/4
 const names=['The Terminal','The Archive','The Observatory','The Garden','The Exchange','The Pool','The Cathedral','The Waiting Room']
@@ -101,7 +104,9 @@ function coast(g,m){
  }
 }
 // The coast is one soft body. Lines belong to the person walking on it.
-coast(terrain,paint(`uniform vec2 centres[8];float focus(vec2 p){float d=99.;for(int i=0;i<8;i++)d=min(d,distance(p,centres[i]));return d;}
+const beach=ground(player)
+coast(terrain,paint(`${sandShader}
+uniform vec2 centres[8];float focus(vec2 p){float d=99.;for(int i=0;i<8;i++)d=min(d,distance(p,centres[i]));return d;}
 varying vec3 tint;void main(){vec3 v=normalize(cameraPosition-W),n=normalize(N);float dist=length(cameraPosition-W);
  vec3 amb=light(normalize(n*vec3(1.5,1.,1.5)));amb=mix(vec3(dot(amb,vec3(.3,.5,.2))),amb,.4);amb+=.16*(1.-smoothstep(.1,.8,amb.g)); // blue shade on warm sand would be mauve
  vec3 c=mix(tint,PEARL*.75,.08)*(amb*1.28+.09*mix(BLUSH,CYAN,.4));
@@ -113,8 +118,9 @@ varying vec3 tint;void main(){vec3 v=normalize(cameraPosition-W),n=normalize(N);
  float near=distance(W.xz,hand.xz),k=near/.72+.10*noise(vec3(W.xz*.6,3.)),ek=fwidth(k),comb=1.-smoothstep(.02+ek*.4,.05+ek*1.5,abs(fract(k)-.5));
  c=mix(c,c*1.35+BLUSH*.10,comb*.55*(1.-smoothstep(1.2,4.6,near))*(1.-smoothstep(.25,.7,ek)));
  float g=pow(1.-clamp(dot(n,v),0.,1.),4.);c=mix(c,other(reflect(-v,n),4.),g*.34);
+ c=dunes(c,n,v,dist);
  float q=reach(W,3.4);c=mix(c,c*vec3(1.35,.86,.76)+CORAL*.07,q*.6);
- gl_FragColor=vec4(air(c,W),1.);}`,{uniforms:{centres:{value:pos.map(([x,,z],i)=>new T.Vector2(...xyz(i,x,z)))}},vert:`attribute vec3 color;varying vec3 W,N,P,tint;void main(){tint=color;P=position;W=position;N=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`}))
+ gl_FragColor=vec4(air(c,W),1.);}`,{uniforms:{...beach.uniforms,centres:{value:pos.map(([x,,z],i)=>new T.Vector2(...xyz(i,x,z)))}},vert:`attribute vec3 color;varying vec3 W,N,P,tint;void main(){tint=color;P=position;W=position;N=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`}))
 const heightTex=new T.DataTexture(depths,sz,sz,T.RedFormat);heightTex.magFilter=heightTex.minFilter=T.LinearFilter;heightTex.needsUpdate=true
 function sample(array,x,z){
  let u=clamp((x+extent)/step,0,N-.00001),v=clamp((z+extent)/step,0,N-.00001),a=floor(u),b=floor(v),k=a+b*sz
@@ -194,6 +200,9 @@ function crossSea(down){
  player.y=height(player.x,player.z)*.46+2.24;sound.under(1)
 }
 const life=buildLives({under,rooms,scene,parts,player,touch:p=>touch(p),say:(s,ms)=>toast(s,ms),sound,carry:c=>{carrier=c;jump=velocity=0}})
+const shells=finds({scene,player,xyz,height,note});motions.push(shells.tick)
+const swimmer=tide({scene,player,awake:life.awake,carry:c=>{carrier=c;jump=velocity=0},underfoot,bridge,shadow:beach.uniforms.shadow.value})
+motions.push((t,dt)=>swimmer.tick(t,dt,carrier))
 let lastVoice=-1
 function sing(){
  canticle.visible=tuned.every(Boolean)
@@ -207,7 +216,7 @@ motions.push(sing)
 {const n=1500,p=new Float32Array(n*3),k=new Float32Array(n);for(let j=0;j<n;j++){p.set([rand()*280-140,.4+rand()**2*26,rand()*280-140],j*3);k[j]=rand()}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('k',new T.BufferAttribute(k,1))
  const m=paint(`varying float b;void main(){vec2 q=(gl_PointCoord-.5)*2.;float a=exp(-dot(q,q)*9.)+max(0.,1.-length(q))*(exp(-abs(q.x)*16.)+exp(-abs(q.y)*16.))*.6;gl_FragColor=vec4(mix(IVORY,here(vec3(0.,.1,-1.),5.),.3)*1.6,a*b);}`,
- {transparent:true,depthWrite:false,vert:`attribute float k;uniform float t;uniform vec2 view;varying float b;void main(){vec4 p=viewMatrix*vec4(position+vec3(sin(t*.11+k*70.),.6*sin(t*.2+k*40.),cos(t*.09+k*50.)),1.);gl_Position=projectionMatrix*p;float s=(.03+.1*k*k)*projectionMatrix[1][1]*view.y/max(.6,-p.z);b=min(1.,s/3.)*pow(.5+.5*sin(t*(.5+k)+k*600.),6.)*smoothstep(1.,3.,-p.z);gl_PointSize=clamp(s*2.4,2.5,26.);}`})
+ {transparent:true,depthWrite:false,vert:`attribute float k;uniform float t;uniform vec2 view;varying float b;void main(){vec4 p=viewMatrix*vec4(position+vec3(breeze().x,0.,breeze().y)*(2.+k*3.)+vec3(sin(t*.11+k*70.),.6*sin(t*.2+k*40.),cos(t*.09+k*50.)),1.);gl_Position=projectionMatrix*p;float s=(.03+.1*k*k)*projectionMatrix[1][1]*view.y/max(.6,-p.z);b=min(1.,s/3.)*pow(.5+.5*sin(t*(.5+k)+k*600.),6.)*smoothstep(1.,3.,-p.z);gl_PointSize=clamp(s*2.4,2.5,26.);}`})
  m.fragmentShader=m.fragmentShader.replace('varying vec3 W,N,P;','');const o=new T.Points(g,m);o.frustumCulled=false;scene.add(o)}
 
 // The pool keeps the night. It is photographed under the other hour.
@@ -402,7 +411,7 @@ function closeMap(){$('atlas').close();resetKeys()}
 function map(){if(finished||direct)return;if(under.value){warp(current);update(0)}document.body.classList.remove('hide');if($('atlas').open){closeMap();return}resetKeys();unlock();chart();$('atlas').showModal()}
 $('map').onclick=map;$('close').onclick=closeMap;$('act').onclick=advance
 $('home').onclick=()=>{closeMap();studio?atelier():warp(current)}
-$('again').onclick=()=>{finished=home=false;$('end').close();sound.close();tuned.fill(false);found.fill(false);keeps.fill(false);life.reset();atelier()}
+$('again').onclick=()=>{finished=home=false;$('end').close();sound.close();tuned.fill(false);found.fill(false);keeps.fill(false);life.reset();beach.reset();shells.reset();atelier()}
 $('stay').onclick=()=>{finished=false;$('end').close()}
 $('sound').onclick=()=>{muted=!muted;sound.mute(muted);$('sound').textContent=muted?'Sound off':'Sound on';if(!muted)note(392,0,.12)}
 $('lock').onclick=()=>{closeMap();if(locked)unlock();else try{$('view').requestPointerLock()?.catch(()=>toast('Drag the view to look around.'))}catch{toast('Drag the view to look around.')}}
@@ -449,7 +458,7 @@ function valid(x,z){
 function open(x,z){if(!valid(x,z))return false;if(under.value||hypot(x,z)<32||balcony)return true;const i=nearest(x,z),[a,b]=local(i,x,z);return !life.wall(i,a,b,player.y-2.24)}
 const keeps=Array(8).fill(false)
 let home=false,balcony=false,lift=false,jump=0,velocity=0,sideQuest=false,swim=false,passage=-1
-function hop(){if(direct)return;const release=carrier?.jump||carrier?.release;if(release){release.call(carrier);return}if(jump<.001&&!swim){velocity=6.3;jump=.012}}
+function hop(){if(direct)return;const release=carrier?.jump||carrier?.release||carrier?.letGo;if(release){release.call(carrier);return}if(jump<.001&&!swim){velocity=6.3;jump=.012}}
 
 function drawChart(c,s,large){
  c.fillStyle='#274471';c.fillRect(-300,-300,600,600);c.drawImage(mapBase,-extent,-extent,extent*2,extent*2)
@@ -510,8 +519,9 @@ function coastUpdate(i,x,z,dt){
  const title=balcony?(tuned.every(Boolean)?'The Choir':'Apogee'):r<6?'The Axis':studio?'The Atelier':swim?'Open Water':r<82?'The Lagoon':names[i]
  if($('title').textContent!==title){$('title').textContent=title;announce()}
  hand.set(player.x,player.y-2.24+jump+.35,player.z)
- if(!jump&&!swim&&stepLast.distanceTo(hand)>1.5){const q=hand.clone().sub(stepLast);q.y=0;q.setLength(q.length()<4?2.6:0).add(hand);stepLast.copy(hand);steps6[stepAt++%6].set(q.x,underfoot(q.x,q.z)+.03,q.z,clock)}
+ if(!carrier&&!jump&&!swim&&stepLast.distanceTo(hand)>1.5){const q=hand.clone().sub(stepLast);q.y=0;q.setLength(q.length()<4?2.6:0).add(hand);stepLast.copy(hand);steps6[stepAt++%6].set(q.x,underfoot(q.x,q.z)+.03,q.z,clock)}
  hourAt(player.x,player.z,jumpHour?null:dt,agreed(),pick,life.lives[7].dawn);
+ beach.tick(clock,jumpHour?null:dt,!carrier&&!jump&&!swim&&abs(y-height(player.x,player.z))<.04)
  motions.forEach(f=>f(clock,jumpHour?null:dt));life.tick(clock,jumpHour?null:dt,i,player.y-2.24+jump);jumpHour=false
 }
 
@@ -557,7 +567,7 @@ if(!ride)cam.position.y+=len*.025*Math.sin(steps)
  const note8=Math.hypot(x-u,z-w)<[3.8,3.6,2.82,3.24,3.09,3.06,3.47,3.04][i]&&!carrier
  // Most carriers name their own prompt. Some leave the shore's prompts within reach.
  const free=!carrier||carrier.allowPrompt
- offer=!free?carrier.offer?.():near>=0||passage>=0||lift||sideQuest||note8||hypot(player.x,player.z)<32?null:life.prompt(i,x,player.y-2.24,z)
+ offer=!free?carrier.offer?.():near>=0||passage>=0||lift||sideQuest||note8||hypot(player.x,player.z)<32?null:life.prompt(i,x,player.y-2.24,z)??swimmer.prompt(i,x,z)
  if(swim&&!carrier&&!note8&&!sideQuest&&passage<0&&!offer)offer=under.enter
  prompt=!!offer||free&&(near>=0||passage>=0||lift||sideQuest||note8)
  $('act').hidden=!prompt

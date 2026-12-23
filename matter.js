@@ -174,3 +174,8 @@ export function door(parent,geo,hour,{az=0,bend=.25,up=0,split=0}={}){
  parent.add(o);return o
 }
 export {U,VERT,COMMON,paint}
+export {LACE}
+// Keep the two baked skies live when adapting a pearl.
+export function pearlMaterial(){
+ return new T.ShaderMaterial({uniforms:{...orient.uniforms},vertexShader:orient.vertexShader,fragmentShader:orient.fragmentShader})
+}
