@@ -1,9 +1,11 @@
+import {loom} from './loom.js'
 import * as T from 'three'
 import {threads,strand} from '../matter.js'
 const V=T.Vector3,{PI,hypot,min,max,abs}=Math
 const ease=(a,b,t)=>T.MathUtils.smoothstep((t-a)/(b-a),0,1)
 
-export default function exchange({room,far,parts:{eye,grip,ends,palm,height},player,carry,wake,awake,touch,sound}){
+export default function exchange({room,far,parts:{eye,needle,grip,ends,palm,height},player,carry,wake,awake,touch,sound}){
+ loom(room,needle,eye,palm,height)
  const rays=[],lines=[],count=48,anchor=room.localToWorld(eye.clone())
  // Each destination hangs from the same radius as this shore.
  for(let i=0;i<8;i++){

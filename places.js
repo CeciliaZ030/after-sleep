@@ -219,7 +219,7 @@ function exchange(p,motions,{height}){
   delta=B-palm;B.xy+=normalize(delta.xy+vec2(.001))*exp(-dot(delta,delta)*.6)*.5;
   vec4 ea=`)
  m.uniforms.palm={value:new V()}
- return {eye,grip,ends,palm:m.uniforms.palm.value,height}
+ return {eye,needle,grip,ends,palm:m.uniforms.palm.value,height}
 }
 // 06 · RIPPLE. It is day. Someone has pinched the water and lifted it, and the night came with it.
 function pool(p){
