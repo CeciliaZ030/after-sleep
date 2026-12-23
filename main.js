@@ -249,14 +249,30 @@ motions.push(sing)
  m.fragmentShader=m.fragmentShader.replace('varying vec3 W,N,P;','');const o=new T.Points(g,m);o.frustumCulled=false;scene.add(o)}
 
 // The pool keeps the night. It is photographed under the other hour.
-const water=new Reflector(new T.PlaneGeometry(32,37),{textureWidth:768,textureHeight:512,clipBias:.003,multisample:0})
+const water=new Reflector(new T.PlaneGeometry(39,44),{textureWidth:768,textureHeight:512,clipBias:.003,multisample:0})
 water.position.set(0,.036,-10.5);water.rotation.x=-pi/2;rooms[5].add(water)
 Object.assign(water.material.uniforms,U)
-water.material.vertexShader=`uniform mat4 textureMatrix;varying vec4 ref;varying vec3 W;void main(){ref=textureMatrix*vec4(position,1.);W=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`
-water.material.fragmentShader=COMMON+`uniform sampler2D tDiffuse;varying vec4 ref;varying vec3 W;void main(){vec3 v=normalize(cameraPosition-W);float r=length(cameraPosition-W);
+water.material.vertexShader=`uniform mat4 textureMatrix;varying vec2 bed;varying vec4 ref;varying vec3 W;void main(){bed=position.xy;ref=textureMatrix*vec4(position,1.);W=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`
+water.material.fragmentShader=COMMON+ENGRAVE+`varying vec2 bed;uniform sampler2D tDiffuse;varying vec4 ref;varying vec3 W;void main(){vec3 v=normalize(cameraPosition-W);float r=length(cameraPosition-W);
  float a=noise(vec3(W.xz*1.1,t*.34))-.5,b=noise(vec3(W.zx*2.3+7.,t*.5))-.5;vec2 g=vec2(a+.45*b,b*.6-a*.5);g+=.12*vec2(sin(W.z*5.+t*1.7+a*7.),cos(W.x*3.+t));
  vec2 uv=ref.xy/ref.w+g*vec2(.014,.03)/(1.+r*.03);vec3 m=shine(texture2D(tDiffuse,clamp(uv,.004,.996)).rgb);float f=pow(1.-clamp(v.y,0.,1.),2.5);
  vec3 c=mix(COBALT*.34,m,.66+.34*f);float d=distance(W.xz,hand.xz);c+=mix(IVORY,CORAL,.6)*exp(-sq((d-1.1-.5*sin(t*1.3))*5.))*.35;
+ // The bowl narrows towards the lagoon. Smaller hollowed shells share its sky.
+ vec2 q=abs(bed)-vec2(8.7,12.4);
+ float lip=length(max(q,0.))+min(max(q.x,q.y),0.)-5.35-.067*bed.y;
+ lip+=.44*sin(bed.x*1.17+bed.y*.53)+.21*cos(bed.y*1.42-bed.x*.36);
+ vec2 ebb=vec2(abs(bed.x),bed.y+.9*sin(bed.x));
+ float hollow=min(length((ebb-vec2(14.98,-8.))*vec2(1.,.67))-1.55,
+  length((ebb-vec2(15.86,-3.3))*vec2(1.,.82))-.98);
+ hollow=min(hollow,length((ebb-vec2(10.4,-16.))*vec2(.88,1.))-.94);
+ float shore=min(lip,hollow),w=max(fwidth(shore),.005);
+ float cut=isolines(shore,.12,6.,.08)*smoothstep(1.6,.24,abs(shore));
+ float rim=max(hair(shore,.85),hair(shore-.29,.25));
+ if(shore>1.82+.24*sin(bed.x+bed.y))discard;
+ vec3 shell=mix(CREAM,FOAM,.55+.32*sin(shore*6.))*(.51+.16*sin(shore*12.));
+ shell=mix(shell,ORBITAL,cut*.44);
+ c=mix(c,shell,smoothstep(-w,w,shore));
+ c+=shine(mix(CYAN,IVORY,rim))*(.34*rim+cut*.13);
  gl_FragColor=vec4(air(c,W),1.);}`
 // Planar reflection, refracted shallow colour, depth-sensitive foam and a counted glitter.
 const sea=new Reflector(new T.PlaneGeometry(1400,1400,280,280),{textureWidth:640,textureHeight:360,multisample:0,clipBias:.001})

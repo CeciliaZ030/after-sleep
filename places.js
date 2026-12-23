@@ -1,6 +1,7 @@
 // Eight shores, eight hours. Each is one primitive at a scale the body cannot hold.
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {ENGRAVE} from './engrave.js'
 import {U} from './sky.js'
 import {ENGRAVE} from './engrave.js'
 import {orient,nacre,chrome,porcelain,ink,coral,dew,threads,strand,ring,surface,silk,lace,doily,skin,door,paint,nearest} from './matter.js'
@@ -407,7 +408,7 @@ function pool(p){
  const g=shape(false),end=shape(true)
  g.setAttribute('lifted',end.attributes.position);g.setAttribute('tilted',end.attributes.normal)
  const lift={value:0},inside={value:0}
- const water=new T.Mesh(g,paint(`uniform float inside;void main(){
+ const water=new T.Mesh(g,paint(ENGRAVE+`uniform float inside;varying vec2 bed;void main(){
   vec3 v=normalize(cameraPosition-W),n=normalize(N);n*=sign(dot(n,v));
   n=normalize(n+.034*sin(W.yzx*.84+t*.46+sin(W.zxy*.57-t*.31)));
   float f=pow(1.-clamp(dot(n,v),0.,1.),2.3);
@@ -420,10 +421,20 @@ function pool(p){
   c+=CYAN*exp(-sq(caustic*3.1))*.29;
   c+=FOAM*(.28*exp(-sq(caustic*3.2))+.09)*smoothstep(.2,-.7,n.y);
   c+=PEARL*(pow(max(dot(r,bs),0.),64.)+.48*pow(f,3.))+CYAN*.28;
+  // Bipolar coordinates on the original sheet stay attached as it lifts.
+  vec2 a=bed-vec2(5.8,-34.),b=bed-vec2(-6.3,-32.);
+  float angle=atan(a.x*b.y-a.y*b.x,dot(a,b)),potential=log((length(a)+.03)/(length(b)+.03));
+  float stream=angle*5.092958+.043*sin(potential*7.+t*.42);
+  float etch=isolines(stream,.0625,6.,.04),spine=isolines(stream,.5,14.,.15);
+  float run=pow(.5+.5*cos(potential*5.-t*.72+sin(angle*8.)),6.);
+  float filaments=(.44*etch+.56*spine)*smoothstep(.0,2.,abs(P.y));
+  c=mix(c,c*ORBITAL,filaments*(1.-night)*.72);
+  c+=shine(mix(CYAN,IVORY,run))*(filaments*(.15+.46*run)+run*.044)*night;
+  c+=shine(stars(normalize(vec3(bed.x,P.y+4.,bed.y+3.)),.24,t))*.84;
   c=mix(c,CORAL,reach(W,2.)*.55);float veil=mix(1.,smoothstep(.15,8.,distance(cameraPosition,W)),inside);
   gl_FragColor=vec4(air(c,W),(gl_FrontFacing?.46:.96)*(.12+.88*veil));
- }`,{transparent:true,side:T.DoubleSide,uniforms:{lift,inside},vert:`attribute vec3 lifted,tilted;uniform float lift,t;varying vec3 W,N,P;
- void main(){P=mix(position,lifted,lift);P.y+=.23*sin(P.x*.36+t*.55+P.z*.21)*lift;
+ }`,{transparent:true,side:T.DoubleSide,uniforms:{lift,inside},vert:`varying vec2 bed;attribute vec3 lifted,tilted;uniform float lift,t;varying vec3 W,N,P;
+ void main(){bed=position.xz;P=mix(position,lifted,lift);P.y+=.23*sin(P.x*.36+t*.55+P.z*.21)*lift;
  W=(modelMatrix*vec4(P,1.)).xyz;N=mat3(modelMatrix)*mix(normal,tilted,lift);
  gl_Position=projectionMatrix*viewMatrix*vec4(W,1.);}`}))
  water.frustumCulled=false;p.add(water)
@@ -436,7 +447,30 @@ function pool(p){
   const x=pos.getX(k),y=pos.getY(k),z=pos.getZ(k)
   pearl(tips,x,y,z,.38,coral);strand(st,u=>[x,y+u*44,z],3,.03,{tone:1})
  }threads(tips,st)
- for(let d of [-1,1])boxes(p,24,porcelain,(o,j)=>{j+=6;o.position.set(d*(5.8+2.2*sin(j*.21)),(j-7)*.42,-j*1.06);o.scale.set(3.68,.2,1.03)})
+ // One continuous pair of stringers carries each flight.
+ const tread=paint(ENGRAVE+`void main(){
+  vec3 n=normalize(N);vec3 c=mix(light(n),FOAM,.23);
+  float x=P.x*3.68,d=(.5-P.z)*1.03+(.5-P.y)*.18;
+  float edge=max(hair(d-.07,.9),hair(d-.15,.32));
+  float loop=hair(d-.11-.036*sin(x*32.),.22)*smoothstep(.09,.015,fwidth(x));
+  // The return of the nosing is visible from beneath the flight.
+  float underside=step(P.y,-.499);
+  vec2 q=P.xz*vec2(2.12,2.38);
+  float flute=length(q)+.055*cos(atan(q.y,q.x)*10.);
+  float back=max(hair(flute-.87,.48),hair(flute-.76,.25));
+  float line=max(max(edge,.72*loop),underside*back);
+  c=mix(c,ORBITAL,line*.78);c+=shine(mix(CYAN,FOAM,edge))*night*(.17*line+.046);
+  gl_FragColor=vec4(air(c,W),1.);}`)
+ const rails=[],ends=[],stepX=(d,j)=>d*(5.8+2.2*sin(j*.21))
+ boxes(p,48,tread,(o,k)=>{
+  const d=k<24?-1:1,j=k%24+6,x=stepX(d,j),y=(j-7)*.42,z=-j*1.06
+  o.position.set(x,y,z);o.scale.set(3.68,.18,1.03)
+  for(const h of [-1,1])ends.push([x+h*1.76,y+.11,z+.39,.086])
+ })
+ for(const d of [-1,1])for(const h of [-1,1])for(const k of [0,1]){
+  strand(rails,u=>{const j=6+23.4*u;return [stepX(d,j)+h*1.61,(j-7)*.42-.27-k*.14,-j*1.06]},88,k?.027:.083,{tone:k?1:.32})
+ }
+ threads(p,rails);beads(p,ends.length,j=>ends[j])
  return {water,tips,lift,inside}
 }
 
@@ -455,16 +489,47 @@ function cathedral(p,motions){
  const m=canopy.material
  m.uniforms.song=pulse
  m.vertexShader='uniform float song[5];varying float bright;'+m.vertexShader
- m.fragmentShader='varying float bright;'+m.fragmentShader.replace('if(a<.012)','c+=bright*mix(CREAM,IVORY,bright)*1.65;a*=1.+bright;if(a<.012)')
+ // Close up, reveal the two twisted plies of the thread and their binding stitch.
+ m.fragmentShader='varying float bright;'+m.fragmentShader.replace('if(a<.012)',`
+ vec2 ply=sin(vec2(p.x+p.y,p.x-p.y)*185.);
+ float twist=ply.x*ply.y,stitch=smoothstep(.22,.82,twist);
+ float near=1.-smoothstep(.004,.016,w);
+ c*=1.+near*(twist*.32-.11);a*=1.-near*(1.-stitch)*.52;
+ a*=smoothstep(.19,.79,distance(cameraPosition,W));
+ c+=bright*mix(CREAM,IVORY,bright)*1.65;a*=1.+bright;if(a<.012)`)
+ // Shell marquetry. Each bay answers the note underfoot.
+ const pave=new T.Mesh(new T.PlaneGeometry(15,27.2),paint(ENGRAVE+`
+ uniform float song[5];void main(){
+  vec2 p=vec2(P.x,6.5+P.y);float bay=clamp(floor((p.y+7.)/9.),0.,2.);
+  vec2 q=vec2(p.x,p.y+2.5-bay*9.);
+  float r=length(q),a=atan(q.y,q.x);
+  float e=abs(p.x),border=hair(e-6.64,.6)+hair(e-6.84,.22);
+  float pearl=cos(12.*a),petal=r-2.98-.74*pearl;
+  float rose=guilloche(q/4.32,12.,0.);
+  float line=max(rose,max(hair(petal,.36),hair(petal-.09,.12))*.67);
+  float shell=.5+.5*sin(r*6.+4.*pearl+noise(W*1.6));
+  vec3 c=mix(FOAM,CREAM,.28+.52*shell)*(.47+.17*shell);
+  c=mix(c,CYAN*.66,.46*smoothstep(3.9,4.2,r));
+  float note=song[int(bay)];
+  c=mix(c,ORBITAL*.8,min(1.,line+border)*.82);
+  c+=shine(mix(CYAN,CREAM,.52+.45*pearl))*(.48*night+note*.45)*(line+.32*border);
+  float alpha=max(smoothstep(4.41,4.25,r),.72*border);
+  gl_FragColor=vec4(air(c,W),alpha*smoothstep(13.6,13.4,abs(P.y)));
+ }`,{transparent:true,depthWrite:false,uniforms:{song:pulse}}))
+ pave.position.set(0,-.055,-6.5);pave.rotation.x=-pi/2;p.add(pave)
  const cloth=surface((u,v)=>[u,v,0],46,24)
- const drapes=new T.InstancedMesh(cloth,paint(`varying vec2 s;varying float slope;
+ const drapes=new T.InstancedMesh(cloth,paint(ENGRAVE+`varying vec2 s;varying float slope;
  void main(){
  vec3 n=normalize(vec3(-slope,.12,1.)),v=normalize(cameraPosition-W);
  float f=abs(dot(n,v)),lightness=smoothstep(-1.3,1.3,n.x);
  vec3 c=mix(mix(ROSE,APRICOT,.62)*.68,MILK,lightness)*(.76+.31*f);
  c+=CREAM*pow(lightness,6.)*.15;
- float hem=1.-smoothstep(.012,.024,min(s.x,1.-s.y));
- c=mix(c,IVORY,hem);gl_FragColor=vec4(air(c,W),.53+.35*(1.-f)+hem*.26);
+ float edge=min(min(s.x,1.-s.x),1.-s.y);
+ float hem=max(1.-smoothstep(.009,.017,edge),.7*hair(edge-.035,.4));
+ float lit=pow(lightness,3.);
+ vec3 moonlight=mix(ORBITAL*.52,FOAM*.73,lit)+CYAN*(.22+.54*pow(1.-f,3.));
+ c=mix(mix(c,IVORY,hem),shine(moonlight+mix(CREAM,IVORY,lit)*hem*.85),night);
+ gl_FragColor=vec4(air(c,W),.53+.35*(1.-f)+hem*.26);
  }`,{side:T.DoubleSide,transparent:true,depthWrite:false,uniforms:{loose},vert:`
  varying vec3 W,N,P;varying vec2 s;varying float slope;uniform float loose,t;
  void main(){
@@ -483,11 +548,47 @@ function cathedral(p,motions){
  }`}),6)
  drapes.frustumCulled=false;drapes.renderOrder=5;p.add(drapes);nearest(drapes)
  const rose=new T.Group();p.add(rose);rose.position.set(0,10.4,-36);const d=doily(rose,11.2,{petals:20,alpha:1.6});motions.push(t=>d.rotation.z=t*.012)
+ const glass=new T.Mesh(new T.CircleGeometry(11.13,112),paint(ENGRAVE+`void main(){
+  vec2 q=P.xy/11.13;float r=length(q),a=atan(q.y,q.x);
+  vec3 sky=kept(normalize(vec3(q.x,.19+q.y*.63,-1.)),1.);
+  float foil=guilloche(q,20.,0.);
+  vec3 c=mix(sky,shine(CREAM),.22+.24*cos(a*10.)*sin(r*9.));
+  c+=shine(IVORY)*(.82*exp(-r*r*14.)+.22*foil);
+  gl_FragColor=vec4(air(c,W),night*.73*smoothstep(1.,.79,r));
+ }`,{transparent:true,depthWrite:false,side:T.DoubleSide}))
+ glass.position.z=-.12;rose.add(glass)
  const ribs=[],pearls=[]
  for(let k=0;k<=5;k++){
   const z=7-9*k,f=u=>{const a=u*pi,c=cos(a);return [7.3*Math.sign(c)*abs(c)**.86,.75+14.1*sin(a)**.8,z]}
   for(let j=0;j<2;j++)strand(ribs,u=>{const q=f(u);return [q[0]*(1-.012*j),q[1]-.12*j,z+.05*j]},64,.048,{tone:1})
-  for(let j=0;j<=8;j++)pearls.push([...f(j/8),.142])
+  strand(ribs,f,88,.146,{tone:.43})
+  for(let j=0;j<=8;j++)pearls.push([...f(j/8),j===4?.42:.142])
+  if(k===5)continue
+  // Diagonal ribs meet at the boss above the middle of the bay.
+  for(const h of [-1,1])for(const side of [-1,1]){
+   const arch=u=>{
+    const a=pi*.5*u,n=cos(a)**3
+    return [h*(8.8-1.5*n)*cos(a)**.86,.75+(17.5-3.4*n*sin(a))*sin(a)**.8,z-4.5+side*4.5*(1-u)]
+   }
+   strand(ribs,arch,52,.092,{tone:.76})
+   for(const j of [-1,1])strand(ribs,u=>{
+    const v=arch(u);v[2]+=j*.53*sin(5*pi*u)**2;return v
+   },100,.032,{tone:1})
+  }
+  pearls.push([0,18.22,z-4.5,.51])
+  // A thread suspends a little crown of milk glass at each springing.
+  for(const h of [-1,1]){
+   const x=h*4.88,y=5.1+1.23*sin(k*2.7+h),b=z-4.5
+   strand(ribs,u=>[x,y+u*(15.65-y),b],6,.028,{tone:1})
+   strand(ribs,ring(x,y,b,.58,pi/2),40,.052)
+   pearls.push([x,y-.25,b,.39])
+   for(let j=0;j<7;j++){
+    const a=tau*j/7,dx=.58*cos(a),dz=.58*sin(a),l=.45+.36*cos(2*a+k)
+    strand(ribs,u=>[x+dx*u,y+1.15*(1-u),b+dz*u],3,.021)
+    strand(ribs,u=>[x+dx,y-u*l,b+dz],2,.017)
+    pearls.push([x+dx,y-l,b+dz,.119])
+   }
+  }
  }
  strand(ribs,u=>[0,1.8+u*14.8,-8],8,.026,{tone:1})
  strand(ribs,u=>[0,1.65+u*14,-19],8,.023,{tone:1})
