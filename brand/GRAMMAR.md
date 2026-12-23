@@ -48,7 +48,7 @@ Light persists and darkness never smears. A moving highlight leaves a short phos
 
 Tokens are in `tokens.json`. Names are roles before they are hexes. The film grade is inverted for each colour, so a hex named in the source is the hex on the screen.
 
-The proportion is set by the hour and not by a fixed law. Measured across the ten images of The night, the film stays blue-led. See the review page for the figures.
+The proportion is set by the hour and not by a fixed law. The approved starting point is 60% blue, 25% warm neutral, 10% dark and 5% coral. The film measures 38% blue, 57% warm and neutral, 4% dark and 1% coral. The open sea, the Pool and the Atelier lead with blue. The Observatory, the Cathedral and the Waiting Room lead with pearl. Use the starting point for product surfaces and let a single image move away from it.
 
 ## What crosses into product, and what does not
 
@@ -74,9 +74,11 @@ A person can stop at any depth and still be able to act. The coral point stays i
 
 ## Asset guidance
 
+Eight stills are in `stills/` and six loops are in `loops/`. All are rendered by the game, with no outside imagery.
+
 - **Stills.** Prefer Director presets 1 to 8, or a frame of The night. Keep the horizon between 38% and 62% of the height. Leave the upper third quiet for type.
 - **Type on image.** PT Serif Italic for a place or a feeling. Geist for an instruction. Geist Mono for an hour, an amount or an index.
-- **Loops.** Three to six seconds. One verb each. Begin and end at rest.
+- **Loops.** Three to six seconds. One verb each. The supplied loops run from rest to complete, so fade or hold between repeats.
 - **Cropping.** Crop the giant. Never crop the coral point.
 - **Do not.** No striped suns, neon tubes, magenta gradients or coin imagery. No second accent. No glow without a source.
 
