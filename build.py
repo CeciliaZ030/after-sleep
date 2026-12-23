@@ -10,4 +10,4 @@ fonts=''
 for name,f in [('Body','geist'),('Data','geist-mono'),('Book','pt-serif-regular'),('Italic','pt-serif-italic')]:
  fonts+='@font-face{font-family:'+name+';src:url(data:font/woff2;base64,'+data(P(f+'-latin.woff2').read_bytes())+')}'
 licenses=''.join(x.read_text() for x in sorted(P('.').glob('*LICENSE.txt')))
-P('After-Sleep-Phase-II.html').write_text(P('ui.html').read_text().replace(' SCRIPT',js).replace('/*fonts*/',fonts)+'<!--'+licenses+'-->')
+P('After-Sleep-Phase-III.html').write_text(P('ui.html').read_text().replace(' SCRIPT',js).replace('/*fonts*/',fonts)+'<!--'+licenses+'-->')

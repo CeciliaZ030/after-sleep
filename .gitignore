@@ -5,3 +5,5 @@ node_modules
 
 check.js
 bundle.js
+check.html
+verify.html
