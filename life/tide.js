@@ -62,10 +62,10 @@ function body(group){
   W=(modelMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(W,1.);}`,transparent:true,side:T.DoubleSide,depthWrite:false,forceSinglePass:true}))
  group.add(thread)
 }
-export default function tide({scene,player,awake,carry,underfoot,bridge,shadow}){
+export default function tide({scene,player,awake,carry,underfoot,bridge,shadow,say}){
  const group=new T.Group();group.name='Tide';scene.add(group);body(group)
  const eye=new V(),home=new V(),from=new V(),land=new V(),ride={eye},ease=T.MathUtils.smoothstep
- let level=0,angle=0,radius=212,alt=90,elapsed=0,start=0,base=0,low=0,flying=false,drop=-1,offset=0,release=false,bank=0
+ let level=0,angle=0,radius=212,alt=90,elapsed=0,start=0,base=0,low=0,flying=false,drop=-1,offset=0,release=false,bank=0,called=0,told=false
  function pose(){
   group.position.set(radius*sin(angle),alt,-radius*cos(angle));group.rotation.y=-PI/2-angle+bank
   shadow.set(group.position.x,group.position.z,angle-bank,alt)
@@ -106,6 +106,15 @@ export default function tide({scene,player,awake,carry,underfoot,bridge,shadow})
    let count=0;for(const a of awake)if(a)count++
    const k=dt===null?1:1-exp(-dt*.32)
    level+=(count-level)*k
+   if(count<4)told=false
+   else if(!told){told=true;if(dt!==null)setTimeout(()=>say('Something is swimming up there. Wait for it on a bridge.',7000),6000)}
+   // Wait on a bridge and it finds you. It always arrives nose first, then stays as long as you do.
+   if(dt!==null){
+    const r=hypot(player.x,player.z),on=level>3.5&&r>38&&r<82&&Math.abs(player.y-bridge(r)-2.24)<.25
+    called+=((on?1:0)-called)*(1-exp(-dt*.9))
+    let gap=(Math.atan2(player.x,-player.z)+.05*sin(.4*t)-angle)%tau;if(gap<0)gap+=tau;if(gap>tau-.5)gap-=tau
+    offset+=called*dt*(max(-.2,min(.5,gap*.7))-.061)
+   }
    angle=.061*t+offset-.28
    const near=ease(level,0,4),late=ease(level,4,8)
    const r=hypot(player.x,player.z),ahead=(player.x*sin(angle)-player.z*cos(angle))/max(1,r)

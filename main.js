@@ -201,7 +201,7 @@ function crossSea(down){
 }
 const life=buildLives({under,rooms,scene,parts,player,touch:p=>touch(p),say:(s,ms)=>toast(s,ms),sound,carry:c=>{carrier=c;jump=velocity=0}})
 const shells=finds({scene,player,xyz,height,note});motions.push(shells.tick)
-const swimmer=tide({scene,player,awake:life.awake,carry:c=>{carrier=c;jump=velocity=0},underfoot,bridge,shadow:beach.uniforms.shadow.value})
+const swimmer=tide({scene,player,awake:life.awake,carry:c=>{carrier=c;jump=velocity=0},underfoot,bridge,shadow:beach.uniforms.shadow.value,say:(s,ms)=>toast(s,ms)})
 motions.push((t,dt)=>swimmer.tick(t,dt,carrier))
 let lastVoice=-1
 function sing(){
