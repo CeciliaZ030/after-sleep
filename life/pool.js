@@ -24,10 +24,10 @@ export default function pool({parts:{water,tips,lift,inside},room,far,carry,play
  // A sun stays inside each bead even when it turns away from the dawn.
  const sun=paint(`void main(){vec3 v=normalize(cameraPosition-W),n=normalize(N);
   float z=max(0.,dot(n,v));vec3 q=n-v*z;
-  vec3 c=other(normalize(-v-q*1.7),.4)*.68+CYAN*.28;
+  vec3 c=kept(normalize(-v-q*1.7),.4)*.84+CYAN*.18;
   c+=other(reflect(-v,n),1.)*pow(1.-z,2.);
   float d=length(q-.25*(bs-v*dot(v,bs)));
-  c+=CREAM*(2.5*smoothstep(.22,.16,d)+.64*exp(-d*d*6.));
+  c+=shine(CREAM)*(2.5*smoothstep(.22,.16,d)+.64*exp(-d*d*6.));
   gl_FragColor=vec4(air(c,W),1.);}`,{uniforms:{lift},vert:`uniform float t,lift;uniform vec3 hand;varying vec3 W,N,P;
   void main(){vec4 o=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
    float k=fract(o.x*13.47),h=fract(k*72.+t*(.035+k*.027));
