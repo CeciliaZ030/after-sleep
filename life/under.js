@@ -55,10 +55,12 @@ function world(rooms,terrain){
   vec3 n=normalize(N);float l=dot(n,normalize(vec3(.6,1.,.32)));
   float f=noise(vec3(W.xz*.19,t*.1)),g=noise(vec3(W.xz*.047,1.));
   float d=100.;for(int i=0;i<8;i++)d=min(d,distance(W.xz,centres[i]));
-  vec3 c=mix(CYAN,PEARL*.74,smoothstep(.15,1.1,l+.38*g));
-  c=mix(c,BLUSH,.28*g);c*=.68+.46*f+.26*exp(-sq((f-.52)*13.));
+  vec3 c=mix(ORBITAL*.6+CYAN*.6,CREAM*.8+PEARL*.12,smoothstep(.42,1.12,l+.5*g-.12));
+  c=mix(c,CORAL*.45+BLUSH*.6,.42*smoothstep(.45,.75,g));c*=.68+.46*f+.26*exp(-sq((f-.52)*13.));
   c*=1.-.56*exp(-sq(d*.12));c+=CREAM*exp(-sq(length(W.xz)*.11));
-  gl_FragColor=vec4(air(c,W),1.);}`,{uniforms:{centres:{value:centres}}})
+  // Distance is water here. It turns blue, never pale.
+  float far=length(W-cameraPosition);c=mix(c,ORBITAL*.5+CYAN*.75,.86*(1.-exp(-far*.017)));
+  gl_FragColor=vec4(c,1.);}`,{uniforms:{centres:{value:centres}}})
  // The dunes use every other sample from the same coast.
  const sand=new T.BufferGeometry(),indices=[],n=terrain.parameters.widthSegments+1
  sand.setAttribute('position',terrain.attributes.position);sand.setAttribute('normal',terrain.attributes.normal)
@@ -75,7 +77,7 @@ function world(rooms,terrain){
   float ripples=noise(vec3(q.x*4.,q.y*2.,q.z*1.2)+b*2.);
   b+=.19*(ripples-.5);
   float caustic=exp(-sq((b-.5)*7.));
-  vec3 sea=mix(ORBITAL+CYAN*.28,FOAM,smoothstep(.12,1.,c+.25*a));
+  vec3 sea=mix(ORBITAL*.72+CYAN*.2,CYAN*.7+FOAM*.42,smoothstep(.2,1.,c+.25*a));
   sea+=CYAN*caustic*.72+PEARL*.22*smoothstep(.5,.8,b);
   // Looking up through the water, the ring and the keyboard are still there.
   vec2 drift=p+5.*(b-.5)+2.*(ripples-.5);
@@ -86,7 +88,7 @@ function world(rooms,terrain){
   vec2 throat=drift-vec2(-89.,89.);
   sea+=PEARL*.41*exp(-sq((length(throat*vec2(.8,1.))-14.)*.34));
   sea+=IVORY*.63*exp(-sq((length(ring)-27.)*.29));
-  vec3 horizon=mix(PEARL,here(d,2.),.62);
+  vec3 horizon=mix(ORBITAL*.5+CYAN*.75,here(d,2.),.05);
   gl_FragColor=vec4(mix(horizon,sea,smoothstep(.035,.38,d.y)),1.);}`,{side:T.BackSide,depthWrite:false}))
  sky.renderOrder=-10
  mesh(scene,new T.CylinderGeometry(11,4,56,48,1,true),paint(`void main(){
