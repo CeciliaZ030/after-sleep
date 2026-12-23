@@ -142,12 +142,13 @@ function blend(w,a){
  const az=a+h.sun[0];o.s.add(new V(sin(az)*cos(h.sun[1]),sin(h.sun[1]),-cos(az)*cos(h.sun[1])).multiplyScalar(q));o.k.add(new T.Vector4(...h.k).multiplyScalar(q))})
  o.s.normalize();return o
 }
-export function hourAt(x,z,dt,agree=0,pick={a:-1,b:-1}){
+export function hourAt(x,z,dt,agree=0,pick={a:-1,b:-1},reverse=false){
  state.agree=dt===null?agree:state.agree+(agree-state.agree)*(1-Math.exp(-dt*.9))
  U.agree.value=state.agree;
  let {w,a}=weights(x,z);const only=k=>Array.from({length:9},(_,j)=>+(j===k));if(pick.a>=0)w=only(pick.a)
  // The Atelier stands between shores, so its floor holds the day.
  let o=Array(9).fill(0);w.forEach((q,j)=>{o[j===8?5:(j+4)%8]+=q*(1-state.agree);o[j]+=q*state.agree});if(pick.b>=0)o=only(pick.b)
+ if(reverse){const above=w;w=o;o=above}
  const ease=dt===null?1:1-Math.exp(-dt*1.7)
  for(let [p,s] of [['a',blend(w,a)],['b',blend(o,a)]]){
   // Water cools what it keeps.

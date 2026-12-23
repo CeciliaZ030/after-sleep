@@ -3,6 +3,7 @@ import {Reflector} from 'three/addons/objects/Reflector.js'
 import {time,U,dome,bake,hourAt,underOther,HOURS,COMMON,TONES,LIFT,GAIN} from './sky.js'
 import {build,door,threads,strand,ring,pearl,beads,boxes,nacre,porcelain,chrome,coral,paint} from './places.js'
 import {buildAtelier,formNames} from './atelier.js'
+import {buildUnder} from './life/under.js'
 import {buildLives} from './life/index.js'
 const $=s=>document.getElementById(s), pi=Math.PI, tau=2*pi, V=T.Vector3, R=108, arc=pi/4
 const names=['The Terminal','The Archive','The Observatory','The Garden','The Exchange','The Pool','The Cathedral','The Waiting Room']
@@ -175,7 +176,22 @@ for(let i=0;i<8;i++){
 }
 // One thing at a time may carry the body. It returns the eye, and the frame the eye stands in.
 let carrier=null,offer=null
-const life=buildLives({rooms,scene,parts,player,touch:p=>touch(p),say:(s,ms)=>toast(s,ms),sound:{note:(...a)=>note(...a)},carry:c=>{carrier=c;jump=velocity=0}})
+const under=buildUnder({rooms,terrain,player,change:crossSea})
+function crossSea(down){
+ const pool=under.fromPool
+ if(!down){
+  warp(current);update(0)
+  if(pool||current===5)life.lives[5].returned()
+  return
+ }
+ part();carrier=offer=null;prompt=swim=sideQuest=lift=studio=false;near=passage=-1
+ jump=velocity=0;resetKeys();jumpHour=true;$('toast').hidden=true;$('compass').style.visibility='hidden'
+ if(pool){
+  const [x,z]=xyz(5,0,9);player.set(x,0,z);yaw=-5*arc;pitch=.21
+ }
+ player.y=height(player.x,player.z)*.46+2.24
+}
+const life=buildLives({under,rooms,scene,parts,player,touch:p=>touch(p),say:(s,ms)=>toast(s,ms),sound:{note:(...a)=>note(...a)},carry:c=>{carrier=c;jump=velocity=0}})
 let lastVoice=-1
 function sing(){
  canticle.visible=tuned.every(Boolean)
@@ -343,7 +359,7 @@ function score(dt){
   }
  }
  voices.forEach((g,j)=>{let a=Math.atan2(player.x,-player.z)-j*arc
- g.gain.setTargetAtTime(Math.pow(max(0,cos(a)),8)*(.58+.31*sin(clock*.44+j)),ctx.currentTime,1.38)})
+ g.gain.setTargetAtTime((under.value?.13:1)*Math.pow(max(0,cos(a)),8)*(.58+.31*sin(clock*.44+j)),ctx.currentTime,1.38)})
 }
 addEventListener('pointerdown',audio)
 addEventListener('keydown',audio)
@@ -368,12 +384,13 @@ function station(i){
 }
 function resetKeys(){keys={};stick=[0,0];$('knob').style.transform='';drag=null}
 function warp(i){
- carrier=null;part();near=-1;studio=false;passage=-1;balcony=false;lift=false;jump=0;velocity=0;swim=false;sideQuest=false;prompt=false;
+ under.reset();$('compass').style.visibility='';carrier=null;part();near=-1;studio=false;passage=-1;balcony=false;lift=false;jump=0;velocity=0;swim=false;sideQuest=false;prompt=false;
  const [x,z]=xyz(i,0,8.55);player.set(x,2.24,z);yaw=-i*arc;pitch=pitches[i];resetKeys();station(i);jumpHour=true;$('toast').hidden=true;clearTimeout(timer)
 }
 function advance(){
  if(!prompt||finished||direct)return
  audio()
+ if(under.value||offer===under.enter){offer?.act();return}
  if(near>=0){activate();return}
  if(passage>=0){
  note(392);note(587.33,.19);warp(passage);return
@@ -392,7 +409,7 @@ function advance(){
 $('end').addEventListener('cancel',()=>{finished=false})
 function unlock(){if(document.pointerLockElement)document.exitPointerLock()}
 function closeMap(){$('atlas').close();resetKeys()}
-function map(){if(finished||direct)return;document.body.classList.remove('hide');if($('atlas').open){closeMap();return}resetKeys();unlock();chart();$('atlas').showModal()}
+function map(){if(finished||direct)return;if(under.value){warp(current);update(0)}document.body.classList.remove('hide');if($('atlas').open){closeMap();return}resetKeys();unlock();chart();$('atlas').showModal()}
 $('map').onclick=map;$('close').onclick=closeMap;$('act').onclick=advance
 $('home').onclick=()=>{closeMap();studio?atelier():warp(current)}
 $('again').onclick=()=>{finished=home=false;$('end').close();if(ctx){master.gain.value=0;ctx.close();voices=[];ctx=master=null}tuned.fill(false);found.fill(false);keeps.fill(false);life.reset();atelier()}
@@ -435,7 +452,7 @@ function valid(x,z){
  if(hypot(x,z)>146||hypot(x,z)<3.36)return false
  return true
 }
-function open(x,z){if(!valid(x,z))return false;if(hypot(x,z)<32||balcony)return true;const i=nearest(x,z),[a,b]=local(i,x,z);return !life.wall(i,a,b,player.y-2.24)}
+function open(x,z){if(!valid(x,z))return false;if(under.value||hypot(x,z)<32||balcony)return true;const i=nearest(x,z),[a,b]=local(i,x,z);return !life.wall(i,a,b,player.y-2.24)}
 const keeps=Array(8).fill(false)
 let home=false,balcony=false,lift=false,jump=0,velocity=0,sideQuest=false,swim=false,passage=-1
 function hop(){if(direct)return;if(jump<.001&&!swim){velocity=6.3;jump=.012}}
@@ -501,7 +518,7 @@ function coastUpdate(i,x,z,dt){
 const down=k=>keys[k]?1:0
 function update(dt){
  turn((down('ArrowRight')-down('ArrowLeft'))*dt*550,(down('ArrowDown')-down('ArrowUp'))*dt*406)
- const side=down('KeyD')-down('KeyA')+stick[0],fwd=down('KeyW')-down('KeyS')+stick[1],len=Math.hypot(side,fwd),s=dt*(swim?.66:1)*((keys.ShiftLeft||keys.ShiftRight)?11:5.65)/Math.max(1,len)
+ const side=down('KeyD')-down('KeyA')+stick[0],fwd=down('KeyW')-down('KeyS')+stick[1],len=Math.hypot(side,fwd),s=dt*(under.value?.69:swim?.66:1)*((keys.ShiftLeft||keys.ShiftRight)?11:5.65)/Math.max(1,len)
  const dx=s*(side*Math.cos(yaw)-fwd*Math.sin(yaw)),dz=s*(-fwd*Math.cos(yaw)-side*Math.sin(yaw))
  const ride=carrier&&carrier.move(dt,{side,fwd,run:!!(keys.ShiftLeft||keys.ShiftRight),yaw,pitch,jump:!!keys.Space})
  if(carrier&&!ride)carrier=null
@@ -514,6 +531,19 @@ function update(dt){
  if(len>.1)steps+=s*2.6
  const i=hypot(player.x,player.z)<32?current:nearest(player.x,player.z);if(i!==zone)station(i)
  const [x,z]=local(i,player.x,player.z),[u,v,w]=pos[i]
+ if(under.value){
+  velocity-=5.9*dt;jump=max(0,jump+velocity*dt);if(!jump)velocity=0
+  player.y+=(height(player.x,player.z)*.46+2.24-player.y)*(1-Math.exp(-dt*9))
+  cam.position.copy(player);cam.position.y+=jump;cam.rotation.set(pitch,yaw,0,'YXZ')
+  hand.copy(player);hand.y-=1.8
+  hourAt(player.x,player.z,jumpHour?null:dt,0,pick,true);jumpHour=false;score(dt)
+  offer=under.prompt(x,z);prompt=!!offer;$('act').hidden=!prompt
+  if(prompt)$('verb').textContent=offer.verb
+  if($('title').textContent!=='The Other Side'){$('title').textContent='The Other Side';announce()}
+  const hour=HOURS[hypot(player.x,player.z)<36?5:(i+4)%8].clock
+  if($('hour').textContent!==hour)$('hour').textContent=hour
+  return
+ }
  coastUpdate(i,x,z,dt);
 if(!ride)cam.position.y+=len*.025*Math.sin(steps)
  cam.rotation.set(pitch,yaw,0,'YXZ')
@@ -523,6 +553,7 @@ if(!ride)cam.position.y+=len*.025*Math.sin(steps)
  beacons.forEach((o,k)=>{o.position.y=pos[k][1]+Math.sin(clock*1.68)*.104;o.lookAt(cam.position);o.scale.setScalar(found[k]?.46:1)})
  const note8=Math.hypot(x-u,z-w)<[3.8,3.6,2.82,3.24,3.09,3.06,3.47,3.04][i]&&!carrier
  offer=near>=0||passage>=0||lift||sideQuest||note8||carrier||hypot(player.x,player.z)<32?null:life.prompt(i,x,player.y-2.24,z)
+ if(swim&&!carrier&&!note8&&!sideQuest&&passage<0&&!offer)offer=under.enter
  prompt=!carrier&&(near>=0||passage>=0||lift||sideQuest||note8||!!offer)
  $('act').hidden=!prompt
  if(prompt)$('verb').textContent=near>=0?(tuned[near]?'Release ':'Tune ')+formNames[near]:passage>=0?'Cross to '+names[passage]:lift?(balcony?'Descend':'Ascend'):sideQuest?(keeps[i]?'Recall keepsake':'Take keepsake'):offer?offer.verb:i===7&&found.every(Boolean)?'Play the lullaby':found[i]?'Replay note':verbs[i]
@@ -549,6 +580,7 @@ $('directorBtn').onclick=$('leave').onclick=toggleDirector
 $('fold').onclick=()=>{D.classList.toggle('compact');$('fold').textContent=D.classList.contains('compact')?'Open':'Fold'}
 function toggleDirector(){
  if(exporting||finished)return
+ if(under.value){warp(current);update(0)}
  unlock();resetKeys();document.body.classList.remove('hide')
  direct=!direct;document.body.classList.toggle('direct',direct);D.hidden=!direct
  stopPreview()
@@ -726,7 +758,7 @@ function frame(t){
 let beat=1/60
 function render(){
  bake(ren,exporting)
- ren.setRenderTarget(target);ren.render(scene,cam)
+ ren.setRenderTarget(target);ren.render(under.value?under.scene:scene,cam)
  const d=develop.uniforms;d.tex.value=target.texture;d.prev.value=was.texture;d.keep.value=fresh||beat<=0?0:Math.pow(persist.value,beat*60);d.eye.value.copy(cam.position);d.inv.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse)
  quad.material=develop;ren.setRenderTarget(lit);ren.render(post,flat);fresh=false
  quad.material=blur;blur.uniforms.tex.value=lit.texture;blur.uniforms.dir.value.set(1/bloomA.width,0);blur.uniforms.cut.value=half?1.9:.8;ren.setRenderTarget(bloomA);ren.render(post,flat)
