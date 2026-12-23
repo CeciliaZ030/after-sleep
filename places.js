@@ -103,40 +103,69 @@ function observatory(p,motions){
  beads(p,72,j=>{const a=j*tau/72;return [16*cos(a),.12,-13+16*sin(a),j%6?.05:.17]})
 }
 // 04 · PEARL. One drop is about to fall. The whole morning is inside it, upside down.
-function garden(p,motions){
- const r=rng(77),stems=[],drops=[]
- for(let j=0;j<820;j++){
-  const s=r()>.5?1:-1,x=s*(1.7+19*r()**1.15),z=7-r()*36,w=abs(sin(x*.31+z*.11)*cos(z*.27-x*.06)),h=.35+(1.05+abs(x)*.2)*w*1.5+r()*.45,lean=.62*sin(z*.4+x*.2)+.3*(r()-.5)
-  const f=u=>[x+lean*h*u*u*.62,u*h*(1-.1*u),z+.24*h*u*u*sin(x)]
-  strand(stems,f,6,.013,{tone:u=>.05+.7*u*u,alpha:u=>.3+.6*u,phase:r()});if(j%2===0){const q=f(1);drops.push([q[0],q[1]-.02,q[2],.035+.13*r()**3])}
+function garden(p,motions,{height}){
+ const r=rng(77),q=new V(),soil=(x,z)=>{q.set(x,0,z).applyMatrix4(p.matrixWorld);return height(q.x,q.z)}
+ const curve=new T.CatmullRomCurve3([[17,-3,-13],[16.6,7,-16],[12,17,-19],[3.5,21.6,-19],[-3.6,19.4,-18],[-5.4,15.4,-17.4]].map(a=>new V(...a))),fr=curve.computeFrenetFrames(72)
+ const stalk=surface((u,v)=>{const a=v*tau,i=Math.round(u*72),w=mix(.62,.075,u**.7);return curve.getPoint(u).addScaledVector(fr.normals[i],w*cos(a)).addScaledVector(fr.binormals[i],w*sin(a)).toArray()},72,10)
+ const stem=new T.Mesh(stalk,porcelain);p.add(stem)
+ const pts=[]
+ for(let j=0;j<=40;j++){const a=j*pi/40,b=-cos(a);pts.push(new T.Vector2(max(.001,sin(a)*(1-.62*ss(0,1,b))),b+.51*max(0,b)**4))}
+ const morning=paint(`void main(){
+  vec3 v=normalize(cameraPosition-W),n=normalize(N);float z=clamp(dot(n,v),0.,1.);
+  vec3 q=n-v*z;vec3 d=normalize(-v*(1.-dot(q,q)*.8)-q*1.65);
+  float h=d.y+.06*noise(d*9.)+.03*noise(d*23.);
+  vec3 c=mix(mix(CYAN,ORBITAL,smoothstep(.0,.8,-h)),here(d,0.),smoothstep(-.012,.014,h));
+  c+=here(reflect(-v,n),1.)*pow(1.-z,2.)*.8+IVORY*pow(max(0.,dot(n,normalize(v+as))),48.)*.85;
+  gl_FragColor=vec4(air(c,W),1.);}`)
+ const big=new T.Mesh(new T.LatheGeometry(pts,46),morning);p.add(big)
+ const growth={value:0},drops=[]
+ const blade=surface((u,v)=>[(u-.5)*(1-v*v),v,v*v*.21],1,4)
+ const grass=new T.InstancedMesh(blade,paint(`void main(){
+  vec3 c=mix(ORBITAL,CYAN,smoothstep(0.,.76,P.y));c=mix(c,FOAM,P.y*P.y);
+  c*=.77+.34*sin(P.x*3.+W.x*1.5+W.z);
+  gl_FragColor=vec4(air(c,W),1.);}`,{side:T.DoubleSide,uniforms:{growth},vert:`
+  uniform float t,growth;varying vec3 W,N,P;
+  void main(){P=position;vec3 b=instanceMatrix[3].xyz;vec3 l=mat3(instanceMatrix)*position;
+   float tall=smoothstep(1.48,2.4,length(instanceMatrix[1].xyz));
+   l.y*=1.+growth*.7*tall;
+   l.x+=tall*l.y*P.y*.32*sin(b.z*.56+b.x*.23);
+   vec4 w=modelMatrix*vec4(l+b,1.);w.x+=tall*.062*l.y*P.y*sin(w.z*.53+t*.72);W=w.xyz;N=normal;gl_Position=projectionMatrix*viewMatrix*w;}`}),1000)
+ const o=new T.Object3D()
+ for(let j=0;j<grass.count;j++){
+  const z=5-32*r(),x=(r()-.5)*36,d=hypot(x+5.4,z+17.4),path=abs(x-min(0,z*.31))
+  const h=(.24+ss(20,4,d)*(1.3+3*r())+.6*r())*mix(.09,1,ss(1.15,3.8,path)*ss(2,5,d))
+  o.position.set(x,soil(x,z)-.06,z);o.rotation.y=1.1*sin(z*.5)+r()*2
+  o.scale.set(.07+h*.061,h,h);o.updateMatrix();grass.setMatrixAt(j,o.matrix)
+  if(drops.length<30&&h>.44&&h<1.46&&path<6)drops.push([...q.set(0,1,.21).applyMatrix4(o.matrix).toArray(),.055+r()*.13])
  }
- threads(p,stems,{sway:[.035,.9,1.1,0]});beads(p,drops.length,j=>drops[j],dew)
- const curve=new T.CatmullRomCurve3([[17,-3,-13],[16.6,7,-16],[12,17,-19],[3.5,21.6,-19],[-3.6,19.4,-18],[-5.4,15.4,-17.4]].map(a=>new V(...a))),fr=curve.computeFrenetFrames(90)
- const stalk=surface((u,v)=>{const q=curve.getPoint(u),i=Math.min(90,Math.round(u*90)),a=v*tau,w=mix(.62,.075,u**.7);return q.addScaledVector(fr.normals[i],w*cos(a)).addScaledVector(fr.binormals[i],w*sin(a)).toArray()},90,14)
- p.add(new T.Mesh(stalk,porcelain))
- const pts=[];for(let j=0;j<=60;j++){const a=j*pi/60,q=1-j/60;pts.push(new T.Vector2(max(.0001,sin(a)*(1-.62*ss(.5,1,1-j/60)*(1))*1),cos(a)*(j<30?1+.55*(cos(a)**3):1)))}
- const hang=new T.Group();hang.position.set(-5.4,15.5,-17.4);p.add(hang)
- const big=new T.Mesh(new T.LatheGeometry(pts.reverse(),96),dew);big.position.y=-7.6;big.scale.setScalar(5);hang.add(big)
- motions.push(t=>{big.scale.set(5-.09*sin(t*.8),5+.17*sin(t*.8),5-.09*sin(t*.8));hang.rotation.z=.018*sin(t*.4)})
- const rip=[];for(let k=0;k<3;k++)strand(rip,ring(-5.4,.05,-17.4,1.2+k*k*.13+k*.5,pi/2),90,.03,{tone:.95,alpha:.95-k*.09});threads(p,rip)
+ p.add(grass);beads(p,drops.length,j=>drops[j],morning)
+ return {big,stem,growth,soil,r}
 }
 // 05 · THREAD. Every line on the coast passes through one eye.
-function exchange(p){
- const eye=[3.4,12.5,-20],shape=new T.Shape(),hole=new T.Path(),H=46
- const w=y=>1.9*Math.pow(max(0,sin(pi*min(1,.36+.64*(1-y/H)))),.8)*ss(0,.03,1-y/H+.004)
+function exchange(p,motions,{height}){
+ const eye=new V(3.4,12.5,-20),shape=new T.Shape(),hole=new T.Path(),H=46
+ const w=y=>1.98*sin(pi*min(1,.36+.64*(1-y/H)))**.8*(1-.98*ss(20,46,y))
  for(let j=0;j<=80;j++){const y=j/80*H;j?shape.lineTo(-w(y),y):shape.moveTo(-w(0),0)}for(let j=80;j>=0;j--){const y=j/80*H;shape.lineTo(w(y),y)}
- hole.absellipse(0,16.2,.92,4.1,0,tau);shape.holes.push(hole)
- const needle=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:.7,bevelEnabled:true,bevelSize:.32,bevelThickness:.42,bevelSegments:5,curveSegments:48}),nacre)
- needle.position.set(eye[0],eye[1]-16.2,eye[2]-.35);needle.rotation.set(0,-.12,0);p.add(needle)
- const list=[],r=rng(5)
- for(const d of [-1,1])for(let j=0;j<190;j++){
-  const u=j/189,a=mix(-.25,1.22,u)*pi
-  const A=[-6+27*cos(a)*-1,1.4+24*sin(a*.86+.12),9+7*sin(a*2)],q=(d>0?u:1-u),E=[eye[0]+.42*sin(u*tau),eye[1]+mix(-3.1,3.1,q),eye[2]]
-  const b=mix(-.42,1.02,u),B=[eye[0]+86*sin(b*2.2-.7),1+62*u**1.5+d*2,-104+26*cos(b*3)]
-  const ph=r(),tone=.25+.7*(j%7===0)+.12*r(),al=j%7?.5:.95
-  list.push([...A,...E,.016,ph,tone,al*.55,0,.3],[...E,...B,.03,ph,tone,al,.3,1])
+ hole.absellipse(0,16.2,1.08,4.1,0,tau);shape.holes.push(hole)
+ const needle=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:.7,bevelEnabled:true,bevelSize:.32,bevelThickness:.42,bevelSegments:5,curveSegments:48}),porcelain)
+ needle.position.set(eye.x,eye.y-16.2,eye.z-.35);needle.rotation.y=-.18;p.add(needle)
+ const list=[],r=rng(5),grip=new V(-3.55,1.66,4.6),ends=[]
+ for(let j=0;j<288;j++){
+  const u=j/287,b=2.8*u-1.42,a=u*3.9-.33
+  const A=j<80?[grip.x+4*(u-.14),grip.y+9*(u-.14),grip.z]:[-6-27*cos(a),1.4+24*sin(a*.86+.12),9+7*sin(a*2)]
+  const E=[eye.x+.24*sin(u*tau),eye.y+(j<80?(j-40)*.036:mix(-2.2,2.2,u)),eye.z]
+  const B=[eye.x+84*sin(b),2+62*u**1.5,-104+26*cos(b*3)]
+  const ph=r(),tone=.08+.84*(j%7===0)+.16*r(),al=j%7?.35:.89
+  list.push([...A,...E,.017,ph,tone,al,0,.3],[...E,...B,.023,ph,tone,al,.3,1])
+  if(j<80)ends.push(new V(...A).distanceTo(eye)+eye.distanceTo(new V(...B)))
  }
- threads(p,list,{pulse:.045})
+ const fan=threads(p,list,{pulse:.033}),m=fan.material
+ m.vertexShader='uniform vec3 palm;\n'+m.vertexShader.replace('vec4 ea=',`
+  vec3 delta=A-palm;
+  A.xy+=normalize(delta.xy+vec2(.001))*exp(-dot(delta,delta)*.85)*.42;
+  vec4 ea=`)
+ m.uniforms.palm={value:new V()}
+ return {eye,grip,ends,palm:m.uniforms.palm.value,height}
 }
 // 06 · RIPPLE. It is day. Someone has pinched the water and lifted it, and the night came with it.
 function pool(p,motions){
