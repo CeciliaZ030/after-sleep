@@ -502,7 +502,7 @@ function cathedral(p,motions){
   vec2 p=vec2(P.x,6.5+P.y);float bay=clamp(floor((p.y+7.)/9.),0.,2.);
   vec2 q=vec2(p.x,p.y+2.5-bay*9.);
   float r=length(q),a=atan(q.y,q.x);
-  float e=abs(p.x),border=hair(e-6.64,.6)+hair(e-6.84,.22);
+  float e=abs(p.x),swing=.17*sin(p.y*2.0944),border=max(hair(e-6.6-swing,.35),hair(e-6.6+swing,.35))*.7; // two threads that cross, never a rule
   float pearl=cos(12.*a),petal=r-2.98-.74*pearl;
   float rose=guilloche(q/4.32,12.,0.);
   float line=max(rose,max(hair(petal,.36),hair(petal-.09,.12))*.67);

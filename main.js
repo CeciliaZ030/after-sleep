@@ -111,8 +111,13 @@ function coast(g,m){
 }
 // The coast is one soft body. Lines belong to the person walking on it.
 const beach=ground(player)
+const relief=new T.DataTexture(heights,sz,sz,T.RedFormat,T.FloatType);relief.needsUpdate=true // read point by point, so no filter is needed
 coast(terrain,paint(`${ENGRAVE}${sandShader}
 uniform vec2 centres[8];float focus(vec2 p){float d=99.;for(int i=0;i<8;i++)d=min(d,distance(p,centres[i]));return d;}
+uniform sampler2D relief;
+// The ground is made of flat triangles. The engraver draws the curve that runs through them.
+float lie(vec2 x){vec2 p=(x/304.+.5)*400.,i=floor(p+.5),f=p-i;ivec2 q=ivec2(i);vec3 a=vec3(.5*(.5-f.x)*(.5-f.x),.75-f.x*f.x,.5*(.5+f.x)*(.5+f.x)),b=vec3(.5*(.5-f.y)*(.5-f.y),.75-f.y*f.y,.5*(.5+f.y)*(.5+f.y));float h=0.;
+ for(int j=0;j<3;j++)for(int k=0;k<3;k++)h+=a[k]*b[j]*texelFetch(relief,clamp(q+ivec2(k-1,j-1),ivec2(0),ivec2(400)),0).r;return h;}
 varying vec3 tint;varying float way;void main(){vec3 v=normalize(cameraPosition-W),n=normalize(N);float dist=length(cameraPosition-W);
  vec3 amb=light(normalize(n*vec3(1.5,1.,1.5)));amb=mix(vec3(dot(amb,vec3(.3,.5,.2))),amb,.4);amb+=.16*(1.-smoothstep(.1,.8,amb.g)); // blue shade on warm sand would be mauve
  vec3 c=mix(tint,PEARL*.75,.08)*(amb*1.28+.09*mix(BLUSH,CYAN,.4));
@@ -126,21 +131,21 @@ varying vec3 tint;varying float way;void main(){vec3 v=normalize(cameraPosition-
  float g=pow(1.-clamp(dot(n,v),0.,1.),4.);c=mix(c,other(reflect(-v,n),4.),g*.34);
  // The engraving. Lines follow the height of the land and circle each place. Their width is the shade.
  float place=focus(W.xz),lum=dot(amb,vec3(.3,.5,.2)),bank=smoothstep(-2.3,-1.7,W.y);
- float relief=W.y*1.15+2.6*noise(vec3(W.xz*.043,5.))+.7*noise(vec3(W.xz*.13,8.)),rake=place*.62+.5*noise(vec3(W.xz*.12,2.));
- float f=mix(relief,rake,smoothstep(16.,9.,place));
+ float lay=lie(W.xz)*1.15+2.6*noise(vec3(W.xz*.043,5.))+.7*noise(vec3(W.xz*.13,8.)),rake=place*.62+.5*noise(vec3(W.xz*.12,2.));
+ float f=mix(lay,rake,smoothstep(16.,9.,place));
  // The land is laid down in bands, like agate. Neighbouring bands take different colours of the shell.
- {float g=relief*1.9+.5*noise(vec3(W.xz*.31,4.)),id=floor(g),q=fract(g),h=hash(vec2(id,3.)),h2=hash(vec2(id+1.,3.)),e=clamp((q-.5)/max(fwidth(g)*1.5,.03)+.5,0.,1.);
+ {float g=lay*1.9+.5*noise(vec3(W.xz*.31,4.)),id=floor(g),q=fract(g),h=hash(vec2(id,3.)),h2=hash(vec2(id+1.,3.)),e=clamp((q-.5)/max(fwidth(g)*1.5,.03)+.5,0.,1.);
   #define SHELL(h) (h<.22?vec3(.80,.97,1.13):h<.42?vec3(1.13,1.05,1.02):h<.60?vec3(1.10,.86,.76):h<.76?vec3(1.02,.98,.90):vec3(.93,.90,.93))
   c*=mix(vec3(1.),mix(SHELL(h),SHELL(h2),e),.85*smoothstep(9.,17.,place)*smoothstep(1.6,2.6,way)*bank);
   c+=c*.16*exp(-sq((q-.5)*9.))*smoothstep(9.,17.,place)*bank*(1.-night);}
  float shade=clamp(1.15-lum*.95,0.,1.),quiet=smoothstep(.34,.62,noise(vec3(W.xz*.036,31.))+.45*shade);
- float road=smoothstep(1.5,2.4,way),cut=isolines(f,.05,mix(17.,9.,shade),shade*mix(.8,.1,night))*bank*road*mix(.28,1.,max(quiet,.8*smoothstep(17.,12.,place)));
+ float road=smoothstep(1.5,2.4,way),cut=isolines(f,.05,mix(17.,9.,shade),shade*mix(.8,.1,night))*bank*road*mix(mix(.45,.5,night),1.,max(quiet,.8*smoothstep(17.,12.,place)));
  // A medallion lies under every threshold and every keepsake.
  float turn8=floor(atan(W.x,-W.z)/.7853982+.5)*.7853982;vec2 lp=vec2(cos(turn8)*W.x+sin(turn8)*W.z,108.-sin(turn8)*W.x+cos(turn8)*W.z);
  vec2 seal=vec2(abs(lp.x)-20.,lp.y+.48)/6.2,rose=vec2(lp.x,lp.y+26.)/8.;
  float medal=0.;if(dot(seal,seal)<1.1)medal=guilloche(seal,12.,t*.02);else if(dot(rose,rose)<1.1)medal=guilloche(rose,16.,-t*.015);
  cut=max(cut*smoothstep(.98,1.06,min(length(seal),length(rose))),medal*bank);
- float edge=max(hair(way-1.55,.5),hair(way-1.75,.2)*.7)*bank*step(12.,length(W.xz));float bead=smoothstep(.10,.06,abs(way-1.65))*smoothstep(.2,.6,sin(relief*40.));
+ float edge=max(hair(way-1.55,.5),hair(way-1.75,.2)*.7)*bank*step(12.,length(W.xz));float bead=smoothstep(.10,.06,abs(way-1.65))*smoothstep(.2,.6,sin(lay*40.));
  cut=max(cut,max(edge,.0*bead))*(1.-smoothstep(70.,150.,dist));
  {float l=dot(c,vec3(.3,.5,.2));c=mix(c,l*mix(ORBITAL*1.5,mix(CYAN,tint,.35)*1.25,smoothstep(.25,.95,l)),.86*night);}
  c=mix(c,c*mix(vec3(.60,.70,.86),vec3(.74,.62,.60),smoothstep(.3,.9,lum)),cut*1.05*(1.-night));
@@ -152,7 +157,7 @@ varying vec3 tint;varying float way;void main(){vec3 v=normalize(cameraPosition-
  c+=shine(mix(CYAN,IVORY,hash(mi+5.)))*glit*bank*mix(.35,1.5,night)*(1.-smoothstep(50.,95.,dist));}
  c=dunes(c,n,v,dist);
  float q=reach(W,3.4);c=mix(c,c*vec3(1.35,.86,.76)+CORAL*.07,q*.6);
- gl_FragColor=vec4(air(c,W),1.);}`,{uniforms:{...beach.uniforms,centres:{value:pos.map(([x,,z],i)=>new T.Vector2(...xyz(i,x,z)))}},vert:`attribute vec3 color;attribute float walk;varying float way;varying vec3 W,N,P,tint;void main(){tint=color;way=walk;P=position;W=position;N=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`}))
+ gl_FragColor=vec4(air(c,W),1.);}`,{uniforms:{...beach.uniforms,relief:{value:relief},centres:{value:pos.map(([x,,z],i)=>new T.Vector2(...xyz(i,x,z)))}},vert:`attribute vec3 color;attribute float walk;varying float way;varying vec3 W,N,P,tint;void main(){tint=color;way=walk;P=position;W=position;N=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`}))
 const heightTex=new T.DataTexture(depths,sz,sz,T.RedFormat,T.HalfFloatType);heightTex.magFilter=heightTex.minFilter=T.LinearFilter;heightTex.needsUpdate=true
 function sample(array,x,z){
  let u=clamp((x+extent)/step,0,N-.00001),v=clamp((z+extent)/step,0,N-.00001),a=floor(u),b=floor(v),k=a+b*sz

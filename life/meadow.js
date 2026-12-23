@@ -96,7 +96,7 @@ export function meadow({scene,cam,xyz,height,walk,sea}){
   }
  }
  const grow=[bed(fanShape,fan,2),bed(whorl,shell),bed(scale,dial),bed(oyster,valve)]
- const lamp=bed(new T.SphereGeometry(1,14,9),pearl),bud=bed(new T.SphereGeometry(1,7,5),pearl,2)
+ const lamp=bed(new T.SphereGeometry(1,24,16),pearl),bud=bed(new T.SphereGeometry(1,14,9),pearl,2)
  // Weighted species lists, from Terminal to Waiting Room. 4 is the pearl reed.
  const mix=['02014','00134','22104','04043','24201','33104','00423','11324']
  for(let i=0;i<8;i++){
