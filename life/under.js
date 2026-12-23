@@ -66,7 +66,7 @@ function world(rooms,terrain){
  pearl(pin,0,9,0,4.7,orient)
  mesh(pin,new T.CylinderGeometry(.38,.23,13,32),chrome,0,1)
  lace(lost[6],surface((u,v)=>[(u-.5)*26,9+2.6*cos(u*PI*3)-v*11,(v-.5)*7+3*sin(u*PI*3)],90,40),
-  {cells:[5,2],density:2.4,tone:'mix(ORBITAL,FOAM,night)',move:'p.z+=.38*sin(s.x*9.+t*.42)*s.y;' })
+  {cells:[5,2],density:2.4,tone:'mix(CYAN*.58,FOAM,night)',move:'p.z+=.38*sin(s.x*9.+t*.42)*s.y;' })
  const door=lost[7];door.rotateZ(-.16)
  block(door,8,16,.68,0,5,0,relic);pearl(door,2.9,4,.52,.52,coral)
  const centres=lost.map(p=>new T.Vector2(p.position.x,p.position.z))
@@ -208,7 +208,12 @@ function reef(scene,terrain,centres){
   threads(scene,branches),
   threads(scene,arms,{pulse:.11,sway:[.12,1.6,.64,0]}),
   threads(scene,tails,{pulse:.073,sway:[.36,.74,.52,0]})
- ])strands.material.uniforms.haze={value:.021}
+ ]){
+  const m=strands.material
+  m.uniforms.haze={value:.021}
+  // A warm pearl core keeps the translucent coral clear against cobalt water.
+  m.fragmentShader=m.fragmentShader.replace('c=CORAL*1.35','c=mix(CORAL,CREAM,.23)*1.35')
+ }
  function instances(list,geometry,material){
   const o=new T.InstancedMesh(geometry,material,list.length),a=new T.Object3D()
   list.forEach(([x,y,z,r,turn],j)=>{
