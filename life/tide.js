@@ -1,5 +1,6 @@
 // The leading edge holds its shape. A single wave travels out to the free edge.
 import * as T from 'three'
+import {ENGRAVE} from '../engrave.js'
 import {paint,surface,pearlMaterial,LACE} from '../matter.js'
 const {sin,cos,PI,exp,min,max,hypot}=Math,V=T.Vector3,tau=2*PI
 const wave=`
@@ -16,6 +17,9 @@ vec3 swim(vec3 p){
 function body(group){
  const spine=new T.InstancedMesh(new T.SphereGeometry(1,22,14),pearlMaterial(),30)
  spine.material.vertexShader=spine.material.vertexShader.replace('varying vec3 W,N,P;',wave+'varying vec3 W,N,P;').replace('p=instanceMatrix*p;', 'p=instanceMatrix*p;p.xyz+=swim(instanceMatrix[3].xyz)-instanceMatrix[3].xyz;')
+ spine.material.fragmentShader=spine.material.fragmentShader.replace('gl_FragColor=',`
+  c+=shine(mix(CYAN,IVORY,.67))*night*(.23+.82*pow(.5+.5*cos(t*1.35-W.y*.4),4.));
+  gl_FragColor=`)
  const m=new T.Matrix4()
  let z=-11
  for(let j=0;j<30;j++){
@@ -34,7 +38,7 @@ function body(group){
   N=mat3(modelMatrix)*normalize(cross(swim(P+.035*a)-p,swim(P+.035*b)-p));
   W=(modelMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(W,1.);
  }`
- const veil=new T.Mesh(wing,paint(LACE+`varying vec2 s;
+ const veil=new T.Mesh(wing,paint(ENGRAVE+LACE+`varying vec2 s;
  void main(){
   vec3 n=normalize(N),v=normalize(cameraPosition-W);n*=sign(dot(n,v));
   float g=1.-clamp(dot(n,v),0.,1.),x=abs(2.*s.x-1.);
@@ -47,17 +51,36 @@ function body(group){
   float lace=max(hexnet(p*6.,.046)*.58,max(flower.x,flower.y));
   float seam=max(1.-smoothstep(.0,.045,s.y),smoothstep(.98,1.,s.y));
   c=mix(c,IVORY,hem*.8+seam*.2);
-  float a=mix(.56+.36*g,lace,hem);
+  // A pulse follows the branching ribs from the spine to the scalloped hem.
+  float rib=11.*x+3.1*sq(1.-s.y)*sin(x*2.7),d=abs(fract(rib+.5)-.5);
+  float branch=.45*smoothstep(.22,.85,s.y);
+  float vein=max(hair(sin(3.14159*rib),.46),hair(d-branch,.08)*.62);
+  vein*=1.-smoothstep(.15,.55,fwidth(rib));
+  float pulse=pow(.5+.5*cos(8.*x+4.*s.y-t*1.5),6.);
+  float a=mix(.47+.36*g,lace,hem);
+  a=max(a,vein);
+  c=mix(c,IVORY,vein*.67);
+  vec3 glow=mix(CYAN,FOAM,.22+.62*pulse);
+  c+=shine(glow)*night*(.22+.42*pulse+vein*(.65+1.6*pulse)+hem*lace+1.1*seam);
+  c+=shine(IVORY)*night*flower.y*hem;
   gl_FragColor=vec4(air(c,W),max(seam,a));
  }`,{vert,side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true}))
  veil.renderOrder=2;group.add(veil)
  const tails=surface((u,v)=>{
   const k=Math.round(v*9),i=Math.floor(k/2)-2
-  return [i*(.5+u*1.7)+.075*(k%2-.5),-.35*u+sin(i+5*u)*u,10+u*(32-3*Math.abs(i))]
+  return [i*(.5+u*1.7)+.56*(k%2-.5),-.35*u+sin(i+5*u)*u+.38*(k%2-.5),10+u*(32-3*Math.abs(i))]
  },90,9)
  const idx=tails.index.array
  for(let j=1;j<9;j+=2)idx.fill(0,j*540,(j+1)*540)
- const thread=new T.Mesh(tails,paint(`varying vec2 s;void main(){gl_FragColor=vec4(air(IVORY,W),.95*(1.-s.x*s.x));}`,{vert:wave+`varying vec3 W,N,P;varying vec2 s;void main(){
+ const thread=new T.Mesh(tails,paint(`varying vec2 s;void main(){
+  float edge=abs(mod(s.y*9.,2.)-.5)*2.;
+  float pearl=pow(.5+.5*cos(92.*s.x-t*3.+floor(s.y*4.5)),12.);
+  float pulse=.5+.5*cos(12.*s.x-t*1.5);
+  float core=exp(-sq(edge*3.4));
+  vec3 c=mix(FOAM,IVORY,core);
+  c+=shine(mix(CYAN,IVORY,pearl))*night*(.52+pulse+pearl*2.);
+  gl_FragColor=vec4(air(c,W),(core+.33*(1.-edge)*night)*(1.-s.x*s.x));
+ }`,{vert:wave+`varying vec3 W,N,P;varying vec2 s;void main(){
   s=uv;P=position;N=normal;vec3 p=swim(P);p.x+=s.x*2.7*sin(.55*t-.18*p.z);
   W=(modelMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(W,1.);}`,transparent:true,side:T.DoubleSide,depthWrite:false,forceSinglePass:true}))
  group.add(thread)
