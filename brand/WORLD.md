@@ -32,12 +32,34 @@ A lullaby came apart. Each shore keeps one part of it asleep. A shore wakes when
 - **The Tide.** One living thing. It is very large, made of thread and pearl, and it swims in the sky at a distance. It comes lower as more shores wake. It is never explained.
 - **Weather.** Wind has one direction at a time, and grass, silk, pearls, sand and sound all agree on it.
 
+## Day and night
+
+The coast exists twice. A person changes it with one key, at any time, and the walk goes on. Neither is a filter on the other.
+
+- **The land is engraved.** Banknotes, sea charts and star maps are drawn with one kind of line. So is this world. By day the lines are cut into it. By night the same lines carry light.
+- **By day** surfaces are rich: bands like agate, engraving, inlay, lace, stitching. The sky is quiet, with the great dials barely visible.
+- **By night** the universe is close: stars in three depths, a river of light, a ringed world, four great dials, eight star figures. Land and sea are deep blue, never black and never violet. The sea is full of small lights.
+- **At night the day is kept inside things.** Drops, doors, pages and the great dial hold daylight. They are the brightest and warmest things on the coast. This is the surreal idea. Use it.
+- **Pearls are lamps at night.** Threads, lace and coral glow. Porcelain and chrome are only lit by the moon.
+- **A person draws at night.** A braided thread follows the feet.
+- **Star figures.** One for each shore. Each brightens for good when its shore wakes.
+
+## Every frame
+
+Any frame, from any place a person can stand, must be good enough for a landing page. That is the test, and `dev/frames.mjs` runs it.
+
+- **Three sizes of detail in every frame.** One giant. Several things the size of a person. Something fine at the size of a hand. An empty middle distance fails.
+- **A clear shape.** The giant reads at thumbnail size. Fine detail gathers in one region and leaves another calm for type.
+- **Lines build things.** They are ribs, veins, divisions, stitches, routes, orbits. Curves before straight lines. A bundle of parallel straight lines fails, and so does a line that belongs to nothing.
+- **Intricate means made with care.** Look at an astrolabe, a banknote, a radiolarian, a lace pattern, a spiral shell. Order at every scale, and one irregular living part. It does not mean many things scattered about.
+- **Finance is felt, not shown.** Ledgers, divisions, guilloche, balances, routes and clocks. Never coins, charts, currency signs or candlesticks.
+
 ## Laws
 
 1. **Everything drawn is one of our materials.** Pearl, porcelain, chrome, coral, dew, thread, silk, lace, water. Use `matter.js`. A new material needs a reason.
 2. **Hard holds soft.** Every new object has a precise part and a living part.
-3. **One thing made of lines per view.** Do not add a second. Do not put lines on surfaces.
-4. **Colour comes from the palette.** Neighbours take different colours. Shade keeps its hue. No violet, no navy fields, no black. Use the named tones, never a raw hex in a shader.
+3. **Lines must build something.** Use `engrave.js` for lines on surfaces and `threads()` for lines in space.
+4. **Colour comes from the palette.** Neighbours take different colours. Shade keeps its hue. No violet, no black. Dark blue fields belong to the night only. Use the named tones, never a raw hex in a shader.
 5. **Coral is the hand.** It appears where a person acts and turns to pearl when it settles.
 6. **Pearl is lit from inside.** No mirror, no hard white dots.
 7. **Fast answer, slow consequence.** Something responds within 120 ms. The change takes its time.
@@ -48,4 +70,15 @@ A lullaby came apart. Each shore keeps one part of it asleep. A shore wakes when
 
 ## Budget
 
-A frame costs what it costs today. Each life adds at most 12 draw calls near and 3 far, at most 60,000 triangles, and no new full-screen pass. Instance repeated things. Move them in the vertex shader. Allocate nothing per frame. The whole game stays one HTML file under 1.2 MB.
+Each shore adds at most 24 draw calls and 150,000 triangles, and no full-screen pass. Instance repeated things. Move them in the vertex shader. Allocate nothing per frame. The whole game stays one HTML file under 1.4 MB.
+
+## Making a surface work in both worlds
+
+Everything is painted for the day, then `air(c,W)` lets night fall on it by multiplying with `dusk`. So:
+
+- `shine(c)` keeps a colour at its day brightness through the night. Wrap whatever should glow: `c=mix(c,shine(c)*.6,night)`. By day it does nothing.
+- `here(d,lod)` and `other(d,lod)` are skies seen in a surface. They are already correct in both worlds.
+- `kept(d,lod)` is the day, held inside a thing. By day it is the other sky. By night it is daylight.
+- `night` runs 0 to 1 in every painted shader. `U.night.value` is the same in JavaScript. It takes six seconds to change, so every value in between has to look right.
+- Materials that do not call `air()`, such as `coral` and `threads()`, glow at night by themselves.
+- `isolines`, `hair` and `guilloche` in `engrave.js` stay thin at any distance. Never draw a surface line with a fixed world width and no `fwidth`.

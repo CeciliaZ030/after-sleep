@@ -36,6 +36,7 @@ void main(){
  c=mix(c,s,.07+.16*q*q);
  c+=mix(CREAM,BLUSH,.4)*pow(q,5.)*.30;
  c*=1.+.13*(hash(floor(gl_FragCoord.xy*.62))-.5);
+ c=mix(c,shine(c)*(.34+.42*smoothstep(-.9,.8,e.y+.35*e.x)),night);
  float k=reach(W,4.2);c=mix(c,c*vec3(1.18,.82,.72)+CORAL*.12,k*.5);
  gl_FragColor=vec4(air(c,W),1.);}`)
 export const chrome=paint(nacreFrag('vec3 c=ORBITAL*.4;','.93','c*=.9;'))
@@ -47,7 +48,7 @@ export const coral=paint(`void main(){vec3 v=normalize(cameraPosition-W),n=norma
 // A drop inverts the world behind it. Real dew does this.
 export const dew=paint(`void main(){vec3 v=normalize(cameraPosition-W),n=normalize(N);float z=clamp(dot(n,v),0.,1.),f=pow(1.-z,3.);
  vec3 q=n-v*dot(n,v);float k=dot(q,q);vec3 e=normalize(-v*(1.-.35*k)-q*(.75+.9*k));
- vec3 c=otherSharp(e);
+ vec3 c=mix(otherSharp(e),kept(e,0.),night);
  c*=mix(.55,1.06,smoothstep(.0,.62,z));
  c+=other(reflect(-v,n),1.)*f*.8+IVORY*(pow(max(dot(reflect(-v,n),normalize(vec3(-.45,.75,.5))),0.),260.)*5.);
  c+=here(-n,3.)*pow(1.-z,1.4)*.25;gl_FragColor=vec4(air(c,W),1.);}`)
@@ -107,7 +108,7 @@ export function silk(parent,geo,{phase=0,move='float a=s.x*7.+t*.4+phase;p.z+=.5
  vec3 c=mix(through*1.05,mix(CYAN,mix(BLUSH,PEARL,.3)*1.05,warmth),.62+.2*warmth)*mix(.62,1.12,fold);
  c=mix(c,r,.16+.38*sq(g));c+=IVORY*pow(max(dot(reflect(-v,n),normalize(as+vec3(0.,.8,0.))),0.),14.)*.34;
  float hem=smoothstep(.972,.985,max(abs(s.y-.5),0.)*2.);c=mix(c,IVORY,hem*.8);
- float a=alpha*(.42+.58*pow(g,1.3))+hem*.35+.03*weft;c=mix(c,CORAL*1.1,reach(W,4.)*.45);
+ c=mix(c,c*.8+shine(mix(CYAN,PEARL,warmth))*(.10+.34*pow(g,2.)+.5*hem),night);float a=alpha*(.42+.58*pow(g,1.3))+hem*.35+.03*weft;c=mix(c,CORAL*1.1,reach(W,4.)*.45);
  gl_FragColor=vec4(air(c,W),clamp(a,0.,1.)*smoothstep(0.,.02,s.x)*smoothstep(1.,.98,s.x));}`,{vert:clothVert(move),transparent:true,depthWrite:false,side:D,uniforms:{phase:{value:phase},alpha:{value:alpha},warmth:{value:warm}}}))
  o.renderOrder=2;geo.computeBoundingSphere();geo.boundingSphere.radius+=1.5;parent.add(o);return o
 }
@@ -139,7 +140,7 @@ export function lace(parent,geo,{cells=[14,24],petals=8,move='',phase=0,tone='IV
  a=mix(a,.27,smoothstep(.05,.2,w));
  float z=clamp(dot(n,v),0.,1.);vec3 c=light(n)*.55+${tone}*(.3+.26*z);
  c=mix(c,other(reflect(-v,n),4.),.12);c+=${tone}*${glow.toFixed(2)};
- c=mix(c,IVORY*1.45+other(reflect(-v,n),2.)*.3,pearl);float h=reach(W,5.);c=mix(c,CORAL*1.25,h*.8);
+ c=mix(c,shine(c)*.62,night);c=mix(c,mix(IVORY*1.45,shine(IVORY*1.3),night)+other(reflect(-v,n),2.)*.3,pearl);float h=reach(W,5.);c=mix(c,CORAL*1.25,h*.8);
  a=max(a*${density.toFixed(2)},pearl);if(a<.012)discard;gl_FragColor=vec4(air(c,W),clamp(a,0.,1.));}`,{vert:clothVert(move),transparent:true,depthWrite:false,side:D,uniforms:{phase:{value:phase}}}))
  o.renderOrder=2;geo.computeBoundingSphere();geo.boundingSphere.radius+=1.5;parent.add(o);return o
 }
@@ -150,7 +151,7 @@ export function doily(parent,r,{tone='IVORY',petals=24,alpha=1}={}){
   m=max(m,ln(d-b,.0026));m=max(m,ln(d-b-.012,.0012));m=max(m,ln(d-b-.13*k,.0026));m=max(m,ln(d-b-.085*k,.0014));m=max(m,ln(d-b-.13*(1.-k*k),.0011));
   float g=floor(a/6.2831853*n+.5)/n*6.2831853;q=max(q,1.-smoothstep(.0075,.0105,length(p-(b+.137)*vec2(cos(g),sin(g)))));}
  float net=hexnet(p*46.,.045)*.3*step(d,.95)*(1.-smoothstep(.1,.5,fwidth(p.x)*46.));m=max(m,net);
- vec3 v=normalize(cameraPosition-W);vec3 c=${tone}*(.5+here(vec3(0.,.6,-.5),5.)*.55);c=mix(c,IVORY*1.7,q);c=mix(c,CORAL*1.3,reach(W,6.)*.8);
+ vec3 v=normalize(cameraPosition-W);vec3 c=${tone}*(.5+here(vec3(0.,.6,-.5),5.)*.55);c=mix(c,IVORY*1.7,q);c=mix(c,shine(c)*.7,night);c=mix(c,CORAL*1.3,reach(W,6.)*.8);
  float A=max(m,q)*${alpha.toFixed(2)};if(A<.01)discard;gl_FragColor=vec4(air(c,W),A);}`,{transparent:true,depthWrite:false,side:D}))
  o.renderOrder=2;parent.add(o);return o
 }
@@ -171,13 +172,13 @@ export function door(parent,geo,hour,{az=0,bend=.25,up=0,split=0}={}){
  vec3 e=normalize(d+vec3(0.,${up.toFixed(2)}+q.y*${bend.toFixed(2)}*r*r,0.));
  vec3 c;float line=0.;
  if(seam>0.){float y=q.y+.03;float wob=.004*sin(q.x*60.+t*2.)+.003*sin(q.x*23.-t);line=exp(-abs(y+wob)*170.);
-  if(y+wob>0.)c=skyAt(normalize(vec3(q.x*.9+ds.x,y*.92+.012,-1.)),dh,dl,ds,dk,t);
-  else{float k=-y;float rip=(noise(vec3(q.x*(3.+9.*(1.-k)),1.4/max(k,.012),t*.5))-.5);vec3 m=normalize(vec3(q.x*.9+rip*.2,k*1.05+.02+rip*.16*(1.-k),-1.));c=mix(here(m,0.)*.94+stars(m,ak.x*.7,t),skyAt(m,dh,dl,ds,dk,t),one);
+  if(y+wob>0.)c=shine(skyAt(normalize(vec3(q.x*.9+ds.x,y*.92+.012,-1.)),dh,dl,ds,dk,t));
+  else{float k=-y;float rip=(noise(vec3(q.x*(3.+9.*(1.-k)),1.4/max(k,.012),t*.5))-.5);vec3 m=normalize(vec3(q.x*.9+rip*.2,k*1.05+.02+rip*.16*(1.-k),-1.));c=mix(here(m,0.)*.94+stars(m,ak.x*.7,t),shine(skyAt(m,dh,dl,ds,dk,t)),one);
    float path=exp(-sq((q.x-.0)*(4.-2.2*k)));c+=dl*path*smoothstep(.15,.5,rip)*1.6;}
   c+=IVORY*line*1.6;}
- else c=skyAt(e,dh,dl,ds,dk,t)+stars(e,dk.x,t);
- float rim=smoothstep(.975,1.,r);c=mix(c,IVORY*1.5,rim*.9);gl_FragColor=vec4(air(c,W),1.);}`,
- {vert:VERT.replace('varying vec3 W,N,P;','varying vec3 W,N,P;varying vec2 s;').replace('P=position;','P=position;s=uv;'),side:D,uniforms:{...staticSky(hour,az),seam:{value:split},one:{value:0}}}))
+ else c=shine(skyAt(e,dh,dl,ds,dk,t)+stars(e,dk.x,t));
+ float rim=smoothstep(.975,1.,r);c=mix(c,shine(IVORY*1.3),rim*.9);gl_FragColor=vec4(air(c,W),1.);}`,
+ {vert:VERT.replace('varying vec3 W,N,P;','varying vec3 W,N,P;varying vec2 s;').replace('P=position;','P=position;s=uv;'),side:D,uniforms:{night:{value:0},...staticSky(hour,az),seam:{value:split},one:{value:0}}}))
  parent.add(o);return o
 }
 export {U,VERT,COMMON,paint}

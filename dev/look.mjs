@@ -2,11 +2,12 @@
 // The js runs with: go(i) stand at shore i · at(i,x,y,z,yaw,pitch) put the person in room space · walk(seconds,{fwd,side,run,yaw,pitch}) · wait(seconds)
 // act() presses E · fly(i,x,y,z,yaw,pitch,lens) free camera in room space · snap() take a frame. Several snaps make one sheet. test.* is the game.
 // roll(seconds,k=>…) films at 24 frames a second, k runs 0 to 1. FPS=1 previews it. Many frames are saved apart, with no sheet.
+// night() or night(0) changes the mode at once.
 // Yaw is relative to the shore. 0 looks inland, away from the lagoon. SwiftShader is slow: keep to about ten snaps and use small sizes.
 import {chromium} from 'playwright-core';import fs from 'fs';import os from 'os';import path from 'path';import {execSync} from 'child_process';import {fileURLToPath} from 'url'
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')+'/',[,,out,js,w='800',h='450']=process.argv
 execSync('python3 build.py',{cwd:root,stdio:'pipe'})
-const tag='check-'+process.pid,src=fs.readFileSync(root+'main.js','utf8').replace('requestAnimationFrame(frame)\n}','}').replace(/requestAnimationFrame\(frame\)\s*$/,`window.test={T,frame,update,render,player,warp,atelier,cam,ren,scene,rooms,parts,life,tuned,found,keeps,forms,on,advance,touch,U,local,xyz,fly,rig,keys,toggleDirector,get prompt(){return prompt},get verb(){return $('verb').textContent},get carried(){return !!carrier},get clock(){return clock},set(k,v){({yaw:()=>yaw=v,pitch:()=>pitch=v,beat:()=>beat=v,fresh:()=>fresh=v,clock:()=>clock=time.value=v,seam:()=>{opening=0;seam.value.x=v},balcony:()=>balcony=v})[k]()},hold(k,d){keys[k]=d}}`)
+const tag='check-'+process.pid,src=fs.readFileSync(root+'main.js','utf8').replace('requestAnimationFrame(frame)\n}','}').replace(/requestAnimationFrame\(frame\)\s*$/,`window.test={nightfall,T,frame,update,render,player,warp,atelier,cam,ren,scene,rooms,parts,life,tuned,found,keeps,forms,on,advance,touch,U,local,xyz,fly,rig,keys,toggleDirector,get prompt(){return prompt},get verb(){return $('verb').textContent},get carried(){return !!carrier},get clock(){return clock},set(k,v){({yaw:()=>yaw=v,pitch:()=>pitch=v,beat:()=>beat=v,fresh:()=>fresh=v,clock:()=>clock=time.value=v,seam:()=>{opening=0;seam.value.x=v},balcony:()=>balcony=v,jump:()=>jumpHour=true})[k]()},hold(k,d){keys[k]=d}}`)
 if(!src.includes('window.test'))throw Error('hook')
 const safe=f=>fs.readFileSync(root+f,'utf8').replaceAll('</script','<\\/script')
 // Three cameras at a time on one machine. Others wait their turn.
@@ -30,7 +31,8 @@ let b;try{
   const fly=(i,x,y,z,yaw=0,pitch=0,lens=62)=>{free=()=>{if(!document.body.classList.contains('direct'))t.toggleDirector();document.getElementById('director').style.display='none';t.rig.copy(t.rooms[i].localToWorld(new t.T.Vector3(x,y,z)));t.set('yaw',yaw-i*arc);t.set('pitch',pitch);t.cam.fov=lens;t.cam.updateProjectionMatrix();t.fly(0)};free()}
   const snap=(beat=0)=>{t.set('beat',beat);if(!beat)t.set('fresh',true);t.set('seam',1);if(free)free();t.render();const v=document.getElementById('view');shots.push(v.toDataURL('image/jpeg',.92));window.info=[t.ren.info.render.calls,t.ren.info.render.triangles]}
   const roll=(s,f)=>{const n=Math.round(s*24),skip=Math.round(24/fps);for(let k=0;k<n;k++){step(1/24);f?.(k/(n-1));if(k%skip===0)snap(k&&skip===1?1/24:0)}}
-  const log=[];await new (Object.getPrototypeOf(async()=>{}).constructor)('go','at','walk','wait','act','fly','snap','roll','test','log',js)(go,at,walk,wait,act,fly,snap,roll,t,(...a)=>log.push(a.join(' ')));if(!shots.length)snap();return {shots,log}
+  const night=(v=1)=>{document.body.classList.toggle('night',!!v);t.nightfall.goal=t.nightfall.value=v;t.set('jump')}
+  const log=[];await new (Object.getPrototypeOf(async()=>{}).constructor)('night','go','at','walk','wait','act','fly','snap','roll','test','log',js)(night,go,at,walk,wait,act,fly,snap,roll,t,(...a)=>log.push(a.join(' ')));if(!shots.length)snap();return {shots,log}
  },[js||'go(0);snap()',+process.env.FPS||24])
  shots.log.forEach(l=>console.log(l))
  const files=shots.shots.map((s,j)=>{const f=shots.shots.length>1?out.replace(/(\.\w+)$/,`-${j}$1`):out;fs.writeFileSync(f,Buffer.from(s.split(',')[1],'base64'));return f})

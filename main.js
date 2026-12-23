@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
-import {time,U,dome,bake,hourAt,underOther,HOURS,COMMON,TONES,LIFT,GAIN} from './sky.js'
+import {ENGRAVE} from './engrave.js'
+import {buildHeavens} from './heavens.js'
+import {time,U,nightfall,dome,bake,hourAt,underOther,HOURS,COMMON,TONES,LIFT,GAIN} from './sky.js'
 import {build,door,threads,strand,ring,pearl,beads,boxes,nacre,porcelain,chrome,coral,paint} from './places.js'
 import {buildAtelier,formNames} from './atelier.js'
 import {buildUnder} from './life/under.js'
@@ -8,6 +10,7 @@ import {createSound,notes} from './sound.js'
 import {sandShader,ground} from './life/ground.js'
 import finds from './life/finds.js'
 import tide from './life/tide.js'
+import {trail as lightPath} from './life/trail.js'
 import {buildLives} from './life/index.js'
 const $=s=>document.getElementById(s), pi=Math.PI, tau=2*pi, V=T.Vector3, R=108, arc=pi/4
 const names=['The Terminal','The Archive','The Observatory','The Garden','The Exchange','The Pool','The Cathedral','The Waiting Room']
@@ -44,7 +47,7 @@ const smooth=(a,b,t)=>{let q=clamp((t-a)/(b-a),0,1);return q*q*(3-2*q)}
 const mix=(a,b,t)=>a+(b-a)*t
 const SEA=-2.25,extent=152,N=400,step=extent*2/N,road=R-11,sz=N+1
 const terrain=new T.PlaneGeometry(304,304,N,N);terrain.rotateX(-pi/2)
-const attr=terrain.attributes.position,heights=new Float32Array(sz*sz),rgb=new Float32Array(3*sz*sz),depths=new Uint8Array(sz*sz),paths=new Float32Array(sz*sz)
+const attr=terrain.attributes.position,heights=new Float32Array(sz*sz),rgb=new Float32Array(3*sz*sz),depths=new Uint16Array(sz*sz),paths=new Float32Array(sz*sz)
 const biomes=[0xe6a897,0xe6b7ae,0xe9a08d,0x82b5d1,0xeaa090,0xf4e3d9,0xe6b7ae,0xe8a593].map(x=>new T.Color(x))
 const sand=new T.Color(0xf4e3d9),trail=new T.Color(0xf4e3d9),cliff=new T.Color(0xd9806c)
 const backs=[8,22,6,13,6,18,19,9.3]
@@ -82,7 +85,7 @@ const mapBase=document.createElement('canvas');mapBase.width=mapBase.height=sz
 const mc=mapBase.getContext('2d'),mapData=mc.createImageData(sz,sz)
 for(let j=0;j<attr.count;j++){
  let x=attr.getX(j),z=attr.getZ(j),[h,d,pad,i,ring,spoke]=layout(x,z)
- heights[j]=h;attr.setY(j,h);depths[j]=clamp(Math.round((h+7)*17),0,255);paths[j]=d
+ heights[j]=h;attr.setY(j,h);depths[j]=T.DataUtils.toHalfFloat(clamp((h+7)/15,0,1));paths[j]=d
  let n=noise(x*.231,z*.231)
  let c=biomes[i].clone().lerp(cliff,smooth(2,6,h)).lerp(sand,smooth(.07,-1.97,h)).lerp(trail,smooth((ring<2?2.4:1.62)+.13*n,.77,d)*.91)
  c.multiplyScalar(1+n*.12+noise(x*1.29,z*1.29)*.04)
@@ -91,7 +94,7 @@ for(let j=0;j<attr.count;j++){
  mapData.data.set([mapColor.r*255,mapColor.g*255,mapColor.b*255,255],j*4)
 }
 mc.putImageData(mapData,0,0)
-terrain.setAttribute('color',new T.BufferAttribute(rgb,3));terrain.computeVertexNormals()
+terrain.setAttribute('color',new T.BufferAttribute(rgb,3));terrain.setAttribute('walk',new T.BufferAttribute(paths,1));terrain.computeVertexNormals()
 // One set of vertices, a hundred tiles. Only the tiles in view are drawn, in the frame and in its reflections.
 function coast(g,m){
  const M=10,cell=N/M,a=attr
@@ -100,14 +103,14 @@ function coast(g,m){
   for(let j=q*cell;j<(q+1)*cell;j++)for(let i=p*cell;i<(p+1)*cell;i++){const k=j*sz+i;idx.push(k,k+sz,k+1,k+sz,k+sz+1,k+1)}
   for(let j=q*cell;j<=(q+1)*cell;j++)for(let i=p*cell;i<=(p+1)*cell;i++){box.expandByPoint(v.fromBufferAttribute(a,j*sz+i));if(v.y>SEA-1.2)wet=false}
   if(wet)continue // always under the waves
-  const t=new T.BufferGeometry();for(const n of ['position','normal','color'])t.setAttribute(n,g.attributes[n]);t.setIndex(idx);t.boundingBox=box;t.boundingSphere=box.getBoundingSphere(new T.Sphere());mesh(t,m)
+  const t=new T.BufferGeometry();for(const n of ['position','normal','color','walk'])t.setAttribute(n,g.attributes[n]);t.setIndex(idx);t.boundingBox=box;t.boundingSphere=box.getBoundingSphere(new T.Sphere());mesh(t,m)
  }
 }
 // The coast is one soft body. Lines belong to the person walking on it.
 const beach=ground(player)
-coast(terrain,paint(`${sandShader}
+coast(terrain,paint(`${ENGRAVE}${sandShader}
 uniform vec2 centres[8];float focus(vec2 p){float d=99.;for(int i=0;i<8;i++)d=min(d,distance(p,centres[i]));return d;}
-varying vec3 tint;void main(){vec3 v=normalize(cameraPosition-W),n=normalize(N);float dist=length(cameraPosition-W);
+varying vec3 tint;varying float way;void main(){vec3 v=normalize(cameraPosition-W),n=normalize(N);float dist=length(cameraPosition-W);
  vec3 amb=light(normalize(n*vec3(1.5,1.,1.5)));amb=mix(vec3(dot(amb,vec3(.3,.5,.2))),amb,.4);amb+=.16*(1.-smoothstep(.1,.8,amb.g)); // blue shade on warm sand would be mauve
  vec3 c=mix(tint,PEARL*.75,.08)*(amb*1.28+.09*mix(BLUSH,CYAN,.4));
  // Sand is one soft body. Wide drifts of blush and pearl, no engraving.
@@ -118,10 +121,36 @@ varying vec3 tint;void main(){vec3 v=normalize(cameraPosition-W),n=normalize(N);
  float near=distance(W.xz,hand.xz),k=near/.72+.10*noise(vec3(W.xz*.6,3.)),ek=fwidth(k),comb=1.-smoothstep(.02+ek*.4,.05+ek*1.5,abs(fract(k)-.5));
  c=mix(c,c*1.35+BLUSH*.10,comb*.55*(1.-smoothstep(1.2,4.6,near))*(1.-smoothstep(.25,.7,ek)));
  float g=pow(1.-clamp(dot(n,v),0.,1.),4.);c=mix(c,other(reflect(-v,n),4.),g*.34);
+ // The engraving. Lines follow the height of the land and circle each place. Their width is the shade.
+ float place=focus(W.xz),lum=dot(amb,vec3(.3,.5,.2)),bank=smoothstep(-2.3,-1.7,W.y);
+ float relief=W.y*1.15+2.6*noise(vec3(W.xz*.043,5.))+.7*noise(vec3(W.xz*.13,8.)),rake=place*.62+.5*noise(vec3(W.xz*.12,2.));
+ float f=mix(relief,rake,smoothstep(16.,9.,place));
+ // The land is laid down in bands, like agate. Neighbouring bands take different colours of the shell.
+ {float g=relief*1.9+.5*noise(vec3(W.xz*.31,4.)),id=floor(g),q=fract(g),h=hash(vec2(id,3.)),h2=hash(vec2(id+1.,3.)),e=clamp((q-.5)/max(fwidth(g)*1.5,.03)+.5,0.,1.);
+  #define SHELL(h) (h<.22?vec3(.80,.97,1.13):h<.42?vec3(1.13,1.05,1.02):h<.60?vec3(1.10,.86,.76):h<.76?vec3(1.02,.98,.90):vec3(.93,.90,.93))
+  c*=mix(vec3(1.),mix(SHELL(h),SHELL(h2),e),.85*smoothstep(9.,17.,place)*smoothstep(1.6,2.6,way)*bank);
+  c+=c*.16*exp(-sq((q-.5)*9.))*smoothstep(9.,17.,place)*bank*(1.-night);}
+ float shade=clamp(1.15-lum*.95,0.,1.),quiet=smoothstep(.34,.62,noise(vec3(W.xz*.036,31.))+.45*shade);
+ float road=smoothstep(1.5,2.4,way),cut=isolines(f,.05,mix(17.,9.,shade),shade*mix(.8,.1,night))*bank*road*mix(.28,1.,quiet);
+ // A medallion lies under every threshold and every keepsake.
+ float turn8=floor(atan(W.x,-W.z)/.7853982+.5)*.7853982;vec2 lp=vec2(cos(turn8)*W.x+sin(turn8)*W.z,108.-sin(turn8)*W.x+cos(turn8)*W.z);
+ vec2 seal=vec2(abs(lp.x)-20.,lp.y+.48)/6.2,rose=vec2(lp.x,lp.y+26.)/8.;
+ float medal=0.;if(dot(seal,seal)<1.1)medal=guilloche(seal,12.,t*.02);else if(dot(rose,rose)<1.1)medal=guilloche(rose,16.,-t*.015);
+ cut=max(cut*smoothstep(.98,1.06,min(length(seal),length(rose))),medal*bank);
+ float edge=max(hair(way-1.55,.5),hair(way-1.75,.2)*.7)*bank*step(12.,length(W.xz));float bead=smoothstep(.10,.06,abs(way-1.65))*smoothstep(.2,.6,sin(relief*40.));
+ cut=max(cut,max(edge,.0*bead))*(1.-smoothstep(70.,150.,dist));
+ {float l=dot(c,vec3(.3,.5,.2));c=mix(c,l*mix(ORBITAL*1.5,mix(CYAN,tint,.35)*1.25,smoothstep(.25,.95,l)),.86*night);}
+ c=mix(c,c*mix(vec3(.60,.70,.86),vec3(.74,.62,.60),smoothstep(.3,.9,lum)),cut*1.05*(1.-night));
+ float run=pow(.5+.5*sin(f*1.7-t*.5+noise(vec3(W.xz*.05,t*.05))*9.),5.);
+ c+=shine(mix(mix(CYAN,ORBITAL,.35),PEARL,clamp(run+medal*.6,0.,1.)))*cut*night*(.10+.50*run+.35*medal+.25*edge);
+ // Mica. It answers the angle of the eye, so it moves when a person does.
+ {vec2 mc=W.xz*(dist<9.?9.:dist<26.?3.6:1.3),mi=floor(mc);float h=hash(mi);vec2 mf=fract(mc)-.5-.5*(vec2(hash(mi+3.),hash(mi+9.))-.5);
+ float glit=step(.86,h)*smoothstep(.20,.02,length(mf*vec2(1.,clamp(abs(v.y)*3.,.2,1.))))*pow(.5+.5*cos(dot(v,vec3(31.,17.,23.))+h*600.+t*.3),14.);
+ c+=shine(mix(CYAN,IVORY,hash(mi+5.)))*glit*bank*mix(.35,1.5,night)*(1.-smoothstep(50.,95.,dist));}
  c=dunes(c,n,v,dist);
  float q=reach(W,3.4);c=mix(c,c*vec3(1.35,.86,.76)+CORAL*.07,q*.6);
- gl_FragColor=vec4(air(c,W),1.);}`,{uniforms:{...beach.uniforms,centres:{value:pos.map(([x,,z],i)=>new T.Vector2(...xyz(i,x,z)))}},vert:`attribute vec3 color;varying vec3 W,N,P,tint;void main(){tint=color;P=position;W=position;N=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`}))
-const heightTex=new T.DataTexture(depths,sz,sz,T.RedFormat);heightTex.magFilter=heightTex.minFilter=T.LinearFilter;heightTex.needsUpdate=true
+ gl_FragColor=vec4(air(c,W),1.);}`,{uniforms:{...beach.uniforms,centres:{value:pos.map(([x,,z],i)=>new T.Vector2(...xyz(i,x,z)))}},vert:`attribute vec3 color;attribute float walk;varying float way;varying vec3 W,N,P,tint;void main(){tint=color;way=walk;P=position;W=position;N=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`}))
+const heightTex=new T.DataTexture(depths,sz,sz,T.RedFormat,T.HalfFloatType);heightTex.magFilter=heightTex.minFilter=T.LinearFilter;heightTex.needsUpdate=true
 function sample(array,x,z){
  let u=clamp((x+extent)/step,0,N-.00001),v=clamp((z+extent)/step,0,N-.00001),a=floor(u),b=floor(v),k=a+b*sz
  return mix(mix(array[k],array[k+1],u-a),mix(array[k+sz],array[k+sz+1],u-a),v-b)
@@ -203,6 +232,8 @@ const life=buildLives({under,rooms,scene,parts,player,touch:p=>touch(p),say:(s,m
 const shells=finds({scene,player,xyz,height,note});motions.push(shells.tick)
 const swimmer=tide({scene,player,awake:life.awake,carry:c=>{carrier=c;jump=velocity=0},underfoot,bridge,shadow:beach.uniforms.shadow.value,say:(s,ms)=>toast(s,ms)})
 motions.push((t,dt)=>swimmer.tick(t,dt,carrier))
+const heavens=buildHeavens({scene,awake:life.awake});motions.push(heavens.tick)
+const path=lightPath({scene,player})
 let lastVoice=-1
 function sing(){
  canticle.visible=tuned.every(Boolean)
@@ -226,7 +257,7 @@ Object.assign(water.material.uniforms,U)
 water.material.vertexShader=`uniform mat4 textureMatrix;varying vec4 ref;varying vec3 W;void main(){ref=textureMatrix*vec4(position,1.);W=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`
 water.material.fragmentShader=COMMON+`uniform sampler2D tDiffuse;varying vec4 ref;varying vec3 W;void main(){vec3 v=normalize(cameraPosition-W);float r=length(cameraPosition-W);
  float a=noise(vec3(W.xz*1.1,t*.34))-.5,b=noise(vec3(W.zx*2.3+7.,t*.5))-.5;vec2 g=vec2(a+.45*b,b*.6-a*.5);g+=.12*vec2(sin(W.z*5.+t*1.7+a*7.),cos(W.x*3.+t));
- vec2 uv=ref.xy/ref.w+g*vec2(.014,.03)/(1.+r*.03);vec3 m=texture2D(tDiffuse,clamp(uv,.004,.996)).rgb;float f=pow(1.-clamp(v.y,0.,1.),2.5);
+ vec2 uv=ref.xy/ref.w+g*vec2(.014,.03)/(1.+r*.03);vec3 m=shine(texture2D(tDiffuse,clamp(uv,.004,.996)).rgb);float f=pow(1.-clamp(v.y,0.,1.),2.5);
  vec3 c=mix(COBALT*.34,m,.66+.34*f);float d=distance(W.xz,hand.xz);c+=mix(IVORY,CORAL,.6)*exp(-sq((d-1.1-.5*sin(t*1.3))*5.))*.35;
  gl_FragColor=vec4(air(c,W),1.);}`
 // Planar reflection, refracted shallow colour, depth-sensitive foam and a counted glitter.
@@ -258,7 +289,7 @@ void main(){
  P=w+f*d*(1.-smoothstep(65.,132.,length(w.xz-cameraPosition.xz)));slope=g*f;ref=textureMatrix*vec4(position,1.);
  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`
-sea.material.fragmentShader=COMMON+waveCode+`
+sea.material.fragmentShader=COMMON+waveCode+ENGRAVE+`
 uniform sampler2D tDiffuse;varying vec4 ref;varying vec3 P;varying vec2 slope;
 float noise(vec2 x){
  vec2 a=floor(x),b=fract(x);b=b*b*(3.-2.*b);
@@ -276,7 +307,7 @@ void main(){
  vec3 dir=reflect(-eye,N);
  float f=.048+.87*pow(1.-clamp(dot(N,eye),.0,1.),4.);
  vec2 uv=clamp(ref.xy/ref.w+vec2(dot(g,vec2(viewMatrix[0].x,viewMatrix[2].x))*.072,g.y*.071+g.x*.04)+vec2(0.,(P.y+2.25)*.023),.006,.994);
- vec3 reflected=vec3(0.);float wsum=0.;for(int j=-2;j<=2;j++)for(int i=-1;i<=1;i++){float q=exp(-float(i*i)*.6-float(j*j)*.35);reflected+=q*min(texture2D(tDiffuse,clamp(uv+vec2(float(i)*.0040,float(j)*.0062),.004,.996)).rgb,vec3(6.));wsum+=q;}reflected/=wsum;
+ vec3 reflected=vec3(0.);float wsum=0.;for(int j=-2;j<=2;j++)for(int i=-1;i<=1;i++){float q=exp(-float(i*i)*.6-float(j*j)*.35);reflected+=q*min(texture2D(tDiffuse,clamp(uv+vec2(float(i)*.0040,float(j)*.0062),.004,.996)).rgb,vec3(6.));wsum+=q;}reflected=shine(reflected/wsum);
  vec3 deep=other(vec3(eye.x,-.5,eye.z),4.);
  vec3 body=mix(mix(CYAN,ORBITAL,.35)*.95,mix(deep*.7,ORBITAL*.85,.6),1.-exp(-.62*dep));body+=CYAN*.16*(wind+d.y+P.y+2.19)*exp(-.25*dep);
  vec3 col=mix(body,reflected,clamp(f*.9+.12,0.,1.));
@@ -284,11 +315,25 @@ void main(){
  vec3 sun=normalize(bs+vec3(0.,.06,0.));float lane=pow(max(dot(normalize(vec3(dir.x,0.,dir.z)),normalize(vec3(sun.x,0.,sun.z))),0.),26.);
  float cell=1.7+floor(dist/26.)*1.6;vec2 cp=x/cell*3.,ci=floor(cp);float h=hash(ci);vec2 cf=fract(cp)-.5-.6*(vec2(hash(ci+3.),hash(ci+9.))-.5);
  float spark=smoothstep(.17,.0,length(cf*vec2(1.,.55)))*step(.5,h)*pow(.5+.5*sin(t*(1.1+2.4*h)+h*90.+wind*8.),7.);
- vec3 warm=mix(BLUSH,CORAL,.35+.4*hash(ci+17.));col+=warm*spark*(lane*3.4+.10)*smoothstep(2.,14.,dist);col+=bl*lane*pow(max(dot(dir,sun),0.),60.)*.5*smoothstep(-.4,.7,wind);
+ vec3 warm=mix(BLUSH,CORAL,.35+.4*hash(ci+17.));col+=mix(warm,shine(mix(PEARL,CYAN,.3)),night)*spark*(lane*3.4+.10)*smoothstep(2.,14.,dist);col+=mix(bl,shine(bl)*1.3,night)*lane*pow(max(dot(dir,sun),0.),60.)*.5*smoothstep(-.4,.7,wind);
  float l=noise(x*1.71+wind*2.+t*.25)*.6+.4*noise(x*6.78-t*.44);
  float foam=(1.-smoothstep(.11,.89,dep+l*.31))*(.51+.49*sin(dep*19.-t*2.+wind*9.));
  foam+=smoothstep(.29,.46,P.y+2.25)*smoothstep(.51,.87,l)*.3;
- col=mix(col,IVORY*(.25+.75*here(vec3(0.,.6,-.8),6.)),clamp(foam*1.5*l,0.,.85));
+ // A chart of the shallows. Each line is one depth.
+ float soft=max(0.,P.y-.25*(bottomAt(x+vec2(.9,.3))+bottomAt(x+vec2(-.3,.9))+bottomAt(x-vec2(.9,.3))+bottomAt(x-vec2(-.3,.9))));
+ float sound=isolines(soft+.35*noise(x*.16)+.10*d.y,.12,mix(20.,15.,night),.15)*smoothstep(5.5,.3,dep)*(1.-smoothstep(55.,120.,dist));
+ col+=mix(IVORY*.20,shine(mix(CYAN,FOAM,.5))*(.16+.5*pow(.5+.5*sin(dep*2.6-t*.8+wind*5.),4.)),night)*sound;
+ // At night every wave carries small lights. Crests are drawn with them.
+ if(night>.0){
+  for(int i=0;i<3;i++){float cs=(i==0?.55:i==1?1.5:4.2)*(1.+floor(dist/38.)*.7);vec2 q=x/cs+vec2(t*.05*float(i+1),0.),k=floor(q);float hh=hash(k+float(i)*17.);if(hh<.70)continue;
+   vec2 o=fract(q)-.5-.55*(vec2(hash(k+3.),hash(k+9.))-.5);float tw=pow(.5+.5*sin(t*(.8+2.6*hh)+hh*300.+wind*6.),9.);
+   vec3 tone=hh>.985?mix(CORAL,IVORY,.2):mix(CYAN,IVORY,hash(k+21.));
+   col+=shine(tone)*tw*night*smoothstep(.16,.0,length(o*vec2(1.,.6)))*(i==2?3.2:1.7)*smoothstep(1.5,6.,dist);}
+  float crest=hair(sin(dot(x,vec2(.88,.475))*.936+wind*4.+t*.9)+.25*sin(dot(x,vec2(-.24,.97))*1.5+t),.4)*smoothstep(.38,.75,wind)*(1.-smoothstep(30.,80.,dist));
+  col+=shine(mix(ORBITAL,CYAN,.7))*crest*.30*night;
+  col+=shine(CYAN)*night*.55*exp(-sq((distance(x,hand.xz)-1.4-.5*sin(t))*1.3))*smoothstep(4.,1.,abs(hand.y-P.y));
+ }
+ col=mix(col,mix(IVORY*(.25+.75*here(vec3(0.,.6,-.8),6.)),shine(mix(FOAM,CYAN,.35))*.55,night),clamp(foam*1.5*l,0.,.85));
  gl_FragColor=vec4(air(col,P),1.);
 }`
 
@@ -309,21 +354,21 @@ const steps6=Array.from({length:6},()=>new T.Vector4(0,-99,0,-99)),touched={valu
 let stepAt=0,stepLast=new V()
 function touch(p){touched.value.set(p.x,p.y,p.z,time.value)}
 const persist={value:.5}
-const develop=screen({tex:{value:null},prev:{value:null},depth:{value:target.depthTexture},inv:{value:new T.Matrix4()},eye:{value:new V()},keep:{value:0},touched,foot:{value:steps6},t:time},TONES+`varying vec2 u;uniform sampler2D tex,prev,depth;uniform mat4 inv;uniform vec3 eye;uniform vec4 touched,foot[6];uniform float keep,t;
+const develop=screen({tex:{value:null},prev:{value:null},depth:{value:target.depthTexture},inv:{value:new T.Matrix4()},eye:{value:new V()},keep:{value:0},touched,foot:{value:steps6},night:U.night,t:time},TONES+`varying vec2 u;uniform sampler2D tex,prev,depth;uniform mat4 inv;uniform vec3 eye;uniform vec4 touched,foot[6];uniform float keep,t,night;
 bool bad(vec3 c){return any(isnan(c))||any(isinf(c));}
 void main(){vec3 c=texture2D(tex,u).rgb;float z=texture2D(depth,u).r;if(bad(c))c=texture2D(tex,u+vec2(.004,0.)).rgb;if(bad(c))c=vec3(0.);c=clamp(c,0.,64.);
  if(z<.99999){vec4 q=inv*vec4(vec3(u,z)*2.-1.,1.);vec3 p=q.xyz/q.w;
   float a=t-touched.w;if(a>=0.&&a<7.){float d=distance(p,touched.xyz),r=a*13.*(1.-a*.045),w=.16+a*.34,e=exp(-a*.62);
    float front=exp(-sq((d-r)/w)),wake=exp(-sq((d-r+w*3.2)/(w*.7)))*.42+exp(-sq((d-r+w*6.)/(w*.6)))*.2;
    vec3 ink=mix(CORAL*1.5,PEARL*1.35,smoothstep(.0,2.6,a));c=mix(c,c*.6+ink,front*e*.9);c+=PEARL*wake*e*.5;}
-  for(int i=0;i<6;i++){float b=t-foot[i].w;if(b<0.||b>3.2)continue;float d=distance(p,foot[i].xyz);if(d>6.)continue;float r=b*2.1;c=mix(c,mix(CORAL*1.1,BLUSH,smoothstep(.2,1.6,b)),clamp((exp(-sq((d-r)*9.))+.45*exp(-sq((d-r*.66)*11.)))*exp(-b*1.2),0.,1.)*.75);}
+  for(int i=0;i<6;i++){float b=t-foot[i].w;if(b<0.||b>3.2)continue;float d=distance(p,foot[i].xyz);if(d>6.)continue;float r=b*2.1;c=mix(c,mix(CORAL*1.1,BLUSH,smoothstep(.2,1.6,b)),clamp((1.-.6*step(.5,night))*(exp(-sq((d-r)*9.))+.45*exp(-sq((d-r*.66)*11.)))*exp(-b*1.2),0.,1.)*.75);}
  }
  // Light leaves slowly. Darkness never smears.
  if(keep>.001){vec3 o=texture2D(prev,u).rgb;if(!bad(o))c=max(c,mix(c,o,keep));}
  gl_FragColor=vec4(c,1.);}`)
 const exposure={value:1},film={value:.05},halation={value:.36},seam={value:new T.Vector3(1,.5,.5)}
 const optics={value:new T.Vector2()}
-const fx=screen({optics,tint:{value:new V(1,1,1)},exposure,film,halation,seam,blurred:{value:bloomB.texture},held:{value:held.texture},tex:{value:null},px:{value:new T.Vector2()},t:time},TONES+`varying vec2 u;uniform sampler2D tex,blurred,held;uniform vec2 optics;uniform vec3 tint,seam;uniform float exposure,film,halation;uniform vec2 px;uniform float t;
+const fx=screen({optics,night:U.night,tint:{value:new V(1,1,1)},exposure,film,halation,seam,blurred:{value:bloomB.texture},held:{value:held.texture},tex:{value:null},px:{value:new T.Vector2()},t:time},TONES+`varying vec2 u;uniform sampler2D tex,blurred,held;uniform vec2 optics;uniform vec3 tint,seam;uniform float exposure,film,halation,night;uniform vec2 px;uniform float t;
 float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 frame(vec2 u){vec2 e=(u-.5)*.0005;vec3 c=vec3(texture2D(tex,u+e).r,texture2D(tex,u).g,texture2D(tex,u-e).b),b=texture2D(blurred,u).rgb;
  vec3 o=max(b-c*.55,0.);float l=dot(o,vec3(.4,.4,.2));return c+halation*(o*.5+l*vec3(.9,.34,.16)*.55);}
@@ -341,6 +386,7 @@ void main(){vec3 c;
  if(optics.y>0.)c=mix(c,STEEL*.38,optics.y*smoothstep(.026,.11,abs(u.x-.5)-.5*(1.-optics.y)));
  // Blue and blush meet through pearl. No brand colour has green as its lowest channel, so violet is always an accident of mixing.
  c.g+=.8*max(min(c.r*1.14,c.b)-c.g,0.);
+ c.r-=night*.55*max(min(c.r,c.b)-c.g*.92,0.); // a night blue leans to the sea, not to violet
  c*=tint*exposure;
  c=(c*(1.89*c+.205))/(c*(1.87*c+.765)+.275);c=pow(max(c,vec3(0.)),vec3(.4545));
  float d=length(u-.5);c*=1.-.2*d*d*d*2.;c=c*vec3(${GAIN})+vec3(${LIFT});
@@ -410,6 +456,32 @@ function unlock(){if(document.pointerLockElement)document.exitPointerLock()}
 function closeMap(){$('atlas').close();resetKeys()}
 function map(){if(finished||direct)return;if(under.value){warp(current);update(0)}document.body.classList.remove('hide');if($('atlas').open){closeMap();return}resetKeys();unlock();chart();$('atlas').showModal()}
 $('map').onclick=map;$('close').onclick=closeMap;$('act').onclick=advance
+// Day and night are two whole worlds on one coast. The night falls slowly, and the walk goes on.
+let dawned=false
+function showMode(){const n=nightfall.goal>.5;$('mode').textContent=n?'Day':'Night';document.body.classList.toggle('night',n);if($('hours'))$('hours').value=+n}
+function setMode(n,now=false){
+ if(exporting)return
+ nightfall.goal=+n;if(now){nightfall.value=+n;jumpHour=true}showMode();announce()
+ try{localStorage.setItem('after-sleep-night',+n)}catch{}
+ if(!now)[0,.3,.6].forEach((d,j)=>note((n?[587.33,440,293.66]:[293.66,440,587.33])[j],d,.12,3))
+}
+$('mode').onclick=()=>{setMode(nightfall.goal<.5);$('mode').blur()}
+$('hours').onchange=()=>{setMode(+$('hours').value===1,true);$('hours').blur()}
+// A still of exactly what is on screen, without the words. It is shown on the page, so it can be saved or copied anywhere.
+let stillShape=0
+const shapes=[['Screen',0],['16:9',16/9],['21:9',21/9],['4:3',4/3],['1:1',1],['4:5',.8],['9:16',9/16]]
+async function still(k=stillShape){
+ if(exporting||finished)return
+ stillShape=k;exporting=true;unlock();resetKeys();const a=cam.aspect,ratio=shapes[k][1]||a,max=4e6,w=2*Math.round(Math.sqrt(max*ratio)/2),h=2*Math.round(w/ratio/2)
+ try{ren.setPixelRatio(1);ren.setSize(w,h,false);cam.aspect=ratio;cam.updateProjectionMatrix();buffers(w,h);beat=0;render()
+  const url=$('view').toDataURL('image/jpeg',.94);$('frame').src=url;$('keepit').href=url;$('keepit').download='after-sleep-'+(nightfall.goal>.5?'night-':'day-')+shapes[k][0].replace(':','x').toLowerCase()+'-'+Math.round(clock)+'.jpg';$('size').textContent=w+' × '+h
+  $('shapes').innerHTML='';shapes.forEach(([n],j)=>{const b=document.createElement('button');b.textContent=n;b.className=j===k?'selected':'';b.onclick=()=>still(j);$('shapes').append(b)})
+  if(!$('still').open)$('still').showModal()
+ }finally{exporting=false;cam.aspect=a;resize();last=performance.now()}
+}
+$('stillBtn').onclick=()=>still()
+$('still').addEventListener('click',e=>{if(e.target===$('still')||e.target.id==='shut')$('still').close()})
+addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||$('atlas').open||$('end').open)return;if(e.code==='KeyN')setMode(nightfall.goal<.5);if(e.code==='KeyP'){if($('still').open)$('still').close();else still()}})
 $('home').onclick=()=>{closeMap();studio?atelier():warp(current)}
 $('again').onclick=()=>{finished=home=false;$('end').close();sound.close();tuned.fill(false);found.fill(false);keeps.fill(false);life.reset();beach.reset();shells.reset();atelier()}
 $('stay').onclick=()=>{finished=false;$('end').close()}
@@ -520,8 +592,10 @@ function coastUpdate(i,x,z,dt){
  if($('title').textContent!==title){$('title').textContent=title;announce()}
  hand.set(player.x,player.y-2.24+jump+.35,player.z)
  if(!carrier&&!jump&&!swim&&stepLast.distanceTo(hand)>1.5){const q=hand.clone().sub(stepLast);q.y=0;q.setLength(q.length()<4?2.6:0).add(hand);stepLast.copy(hand);steps6[stepAt++%6].set(q.x,underfoot(q.x,q.z)+.03,q.z,clock)}
+ {const d=life.lives[7].dawn>0;if(d&&!dawned&&nightfall.goal)setMode(false);dawned=d} // the last morning is everywhere
  hourAt(player.x,player.z,jumpHour?null:dt,agreed(),pick,life.lives[7].dawn);
  beach.tick(clock,jumpHour?null:dt,!carrier&&!jump&&!swim&&abs(y-height(player.x,player.z))<.04)
+ path.tick(clock,jumpHour?null:dt,y,!carrier&&!jump&&!swim)
  motions.forEach(f=>f(clock,jumpHour?null:dt));life.tick(clock,jumpHour?null:dt,i,player.y-2.24+jump);jumpHour=false
 }
 
@@ -752,6 +826,7 @@ async function capture(movie){
 }
 $('snap').onclick=()=>capture(false);$('rec').onclick=()=>capture(true)
 
+{let n=/night/.test(location.hash);try{n=n||!/day/.test(location.hash)&&localStorage.getItem('after-sleep-night')==='1'}catch{}setMode(n,true)}
 resize();atelier()
 function frame(t){
  if(exporting){requestAnimationFrame(frame);return}
@@ -764,7 +839,7 @@ function frame(t){
  }
  const dt=Math.max(0,Math.min(.1,(t-last)*.001));last=t;if(!direct||!frozen)clock+=dt;time.value=clock
  if(direct)fly(dt)
- else if(!$('atlas').open&&!finished)update(dt)
+ else if(!$('atlas').open&&!$('still').open&&!finished)update(dt)
  if(opening){opening=Math.min(1,opening+dt/(calm.matches?.35:1.55));const q=opening;seam.value.x=opening<1?q*q*(3-2*q):1;seam.value.z=horizonY();if(opening===1)opening=0}
  beat=dt;render()
  $('loader').hidden=true

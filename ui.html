@@ -25,6 +25,9 @@ body{font-family:Body,sans-serif}h1,h2{font-family:Book,serif}small,strong,.mono
 #status{font:11px Data;margin-top:10px;white-space:normal}#status:empty{display:none}#director a{display:block;color:#233d69;margin-top:8px}
 @media(max-width:650px){#director{top:10px;right:10px;width:min(292px,94vw);max-height:63svh;padding:13px}.nav button{padding:9px 12px}header strong{font-size:11px}.options{flex-wrap:wrap}#visit{font-size:18px}}
 dialog small,dialog .mono{color:#a8493a}
+#still{width:min(1180px,96vw);padding:14px}#still[open]{display:block}#frame{display:block;max-width:100%;max-height:74svh;margin:0 auto;border-radius:6px}#still .row{display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap}#shapes{display:flex;flex-wrap:wrap;gap:4px;flex:1}#shapes button,#shut,#keepit{border-radius:20px;padding:7px 13px;font:13px Body;color:inherit;text-decoration:none}#shapes .selected,#keepit{background:#233d69;color:#fff8ef}#still p{font-size:12px;margin:8px 2px 0;opacity:.7}
+.night dialog,.night #atlas,.night #director{background:#0f1f3cf5;color:#f4e3d9;border-color:#82b5d13d}.night dialog small,.night dialog .mono,.night #director a{color:#e8a08f}.night #visit{color:#f4e3d9}.night #director p{color:#b9c8d6}.night #director select,.night #director button{border-color:#82b5d155}.night #director option{color:#1c171d}.night #director input{accent-color:#e87868}.night #shapes .selected,.night #keepit,.night #director #rec,.night #director #snap{background:#416ca3}.night .nav{background:#0d1d3a9c}
+@media(max-width:480px){.nav button{padding:9px 10px!important}header strong{letter-spacing:.1em!important}}
 </style>
 <aside hidden id=director><div class=row><h2>Director</h2><button id=fold>Fold</button><button id=leave>Exit</button></div>
 <div id=settings>
@@ -33,6 +36,7 @@ dialog small,dialog .mono{color:#a8493a}
 <label>Lens <output id=deg>58°</output><input type=range min=23 max=96 value=58 id=lens></label>
 <div class=row><button id=down>Descend</button><button id=up>Rise</button><button id=freeze>Freeze</button></div>
 <hr>
+<label>World<select id=hours><option value=0>Day</option><option value=1>Night</option></select></label>
 <label>Light<select id=light><option>Orbital blue</option><option>Warm pearl</option><option>Blue hour</option><option>Coral dusk</option></select></label>
 <label>Sky above<select id=above></select></label>
 <label>Sky in the water<select id=below></select></label>
@@ -50,12 +54,13 @@ dialog small,dialog .mono{color:#a8493a}
 </div>
 <div id=status role=status></div><button hidden id=cancel>Cancel render</button><a id=saved hidden></a></aside>
 <canvas id=view></canvas>
-<div id=hud><header><strong><span class=star>✧</span> AFTER SLEEP</strong><div class=nav><button id=directorBtn>Director</button><button id=map>Map</button></div></header>
+<div id=hud><header><strong><span class=star>✧</span> AFTER SLEEP</strong><div class=nav><button id=mode>Night</button><button id=stillBtn>Still</button><button id=directorBtn>Director</button><button id=map>Map</button></div></header>
 <canvas id=radar width=256 height=256></canvas><button id=jump>↑</button><div id=cross></div><div id=toast hidden role=status></div><button id=act hidden><b>E</b><span id=verb></span></button>
 <div id=pad><span id=knob></span></div>
-<footer><div><small><span id=num>01</span> &nbsp; <span id=hour></span></small><h1 id=title>The Terminal</h1><div id=keys>WASD to walk &nbsp; · &nbsp; Drag to look &nbsp; · &nbsp; Shift to run &nbsp; · &nbsp; Space to jump &nbsp; · &nbsp; M for map　·　C for director</div><div id=touch>Stick to walk · Drag to look</div></div>
+<footer><div><small><span id=num>01</span> &nbsp; <span id=hour></span></small><h1 id=title>The Terminal</h1><div id=keys>WASD to walk &nbsp; · &nbsp; Drag to look &nbsp; · &nbsp; Shift to run &nbsp; · &nbsp; Space to jump &nbsp; · &nbsp; N for night &nbsp; · &nbsp; P for a still &nbsp; · &nbsp; M for map &nbsp; · &nbsp; C for director</div><div id=touch>Stick to walk · Drag to look</div></div>
 <div><div id=music><div id=notes></div><span class=mono id=total></span></div><div id=compass><span id=bearing>↑</span><span id=dest></span><span id=distance></span></div></div></footer></div>
 <dialog id=atlas><button id=close aria-label=Close>×</button><small>The lost lullaby</small><h2>Phase III</h2><div id=landgrid><canvas id=chart width=640 height=640></canvas><div><p>Follow the pearl trails around the water. Four bridges meet at the Atelier. Tune six sculptures, then ascend at the central Axis. Pearl curtains carry you to the next signal.</p><p>Numbers mark the eight notes. Blue diamonds mark optional keepsakes. The red dot is you.</p><small id=collected></small>　<small id=keeps></small><p>Choose a district below to travel instantly. Bring the eight notes to Gate 08.</p></div></div><div class=options><button id=lock>Mouse look</button><button id=sound>Sound on</button><button id=home>Recenter</button></div><button id=visit>09　 The Atelier　<span id=forms></span></button><div id=grid></div><div id=keys2>WASD · Move &nbsp; / &nbsp; Arrow keys · Look &nbsp; / &nbsp; E · Interact &nbsp; / &nbsp; R · Recenter &nbsp; / &nbsp; H · Hide controls</div></dialog>
+<dialog id=still><img id=frame alt=""><div class=row><div id=shapes></div><span class=mono id=size></span><a id=keepit>Save</a><button id=shut>Close</button></div><p>If Save does nothing here, right-click the picture and choose Save image.</p></dialog>
 <dialog id=end><small>06.12 &nbsp; / &nbsp; Arrivals</small><h2>You remembered the tune.</h2><p>Sunlight on the wall. Your own voice humming the last note.</p><button id=stay>Keep walking</button><button id=again>Dream again</button></dialog>
 <div id=loader>✧ &nbsp; Receiving…</div>
 <script>window.onerror=(m)=>{document.getElementById('loader').innerText='Unable to enter orbit. Enable WebGL 2 in your browser. '+m};  SCRIPT</script></html>
