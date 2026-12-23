@@ -9,6 +9,8 @@ import {buildUnder} from './life/under.js'
 import {createSound,notes} from './sound.js'
 import {sandShader,ground} from './life/ground.js'
 import finds from './life/finds.js'
+import {isles} from './life/isles.js'
+import {meadow,shallows} from './life/meadow.js'
 import tide from './life/tide.js'
 import {trail as lightPath} from './life/trail.js'
 import {buildLives} from './life/index.js'
@@ -156,6 +158,7 @@ function sample(array,x,z){
  return mix(mix(array[k],array[k+1],u-a),mix(array[k+sz],array[k+sz+1],u-a),v-b)
 }
 const height=(x,z)=>sample(heights,x,z)
+const tend=meadow({scene,cam,xyz,height,walk:(x,z)=>sample(paths,x,z),sea:SEA})
 function bridge(r){return .414+1.33*sin(pi*clamp((r-31)/57,0,1))**2}
 function underfoot(x,z){
  if(hypot(x,z)<31.18)return .47
@@ -264,6 +267,7 @@ water.material.fragmentShader=COMMON+`uniform sampler2D tDiffuse;varying vec4 re
 const sea=new Reflector(new T.PlaneGeometry(1400,1400,280,280),{textureWidth:640,textureHeight:360,multisample:0,clipBias:.001})
 {const p=sea.geometry.attributes.position;for(let j=0;j<p.count;j++){const w=v=>{const u=v/700;return 700*u*(.28+.72*u*u)};p.setX(j,w(p.getX(j)));p.setY(j,w(p.getY(j)))}sea.geometry.computeBoundingSphere()}
 sea.rotation.x=-pi/2;sea.position.y=SEA;scene.add(sea)
+isles(scene,SEA,cam,sea.camera)
 const reflectSea=sea.onBeforeRender,reflectPool=water.onBeforeRender
 sea.onBeforeRender=function(r,s,c){const was=water.visible;water.visible=false;underOther(()=>reflectSea.call(this,r,s,c));water.visible=was}
 water.onBeforeRender=function(r,s,c){sea.visible=false;underOther(()=>reflectPool.call(this,r,s,c));sea.visible=true}
@@ -333,6 +337,7 @@ void main(){
   col+=shine(mix(ORBITAL,CYAN,.7))*crest*.30*night;
   col+=shine(CYAN)*night*.55*exp(-sq((distance(x,hand.xz)-1.4-.5*sin(t))*1.3))*smoothstep(4.,1.,abs(hand.y-P.y));
  }
+ ${shallows}
  col=mix(col,mix(IVORY*(.25+.75*here(vec3(0.,.6,-.8),6.)),shine(mix(FOAM,CYAN,.35))*.55,night),clamp(foam*1.5*l,0.,.85));
  gl_FragColor=vec4(air(col,P),1.);
 }`
@@ -847,6 +852,7 @@ function frame(t){
 }
 let beat=1/60
 function render(){
+ tend()
  bake(ren,exporting)
  ren.setRenderTarget(target);ren.render(under.value?under.scene:scene,cam)
  const d=develop.uniforms;d.tex.value=target.texture;d.prev.value=was.texture;d.keep.value=fresh||beat<=0?0:Math.pow(persist.value,beat*60);d.eye.value.copy(cam.position);d.inv.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse)
