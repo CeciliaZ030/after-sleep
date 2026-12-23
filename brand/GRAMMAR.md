@@ -10,13 +10,17 @@ In the game this is literal. Eight shores are eight hours, from 23:12 to 06:12. 
 
 In the product it is a structure. What you asked for is above the line. What the system will do is below it. A good transaction is the moment both halves match.
 
-## Five rules
+## Seven rules
 
 1. **One seam.** A composition has one horizon. Two states meet there. If there are two seams, there are two compositions.
-2. **One giant, one gesture.** One object is too large for the frame. One coral point is small enough for a fingertip. Nothing competes in the middle.
-3. **Coral is the hand.** Coral marks where a person acts, and nothing else. It is never a chart colour, a warning, a border or a mood. When the action is settled, coral becomes pearl.
-4. **Shade is blue, light is pearl.** Form comes from temperature, not from black. Blue meets blush through pearl. It never passes through violet.
-5. **The machine is slow. The hand is quick.** Response starts at once. Consequence arrives in its own time.
+2. **Hard holds soft.** A precise structure carries something soft and alive. Pearl in fine rings. Cloth in a geometric vault. Either one alone is incomplete.
+3. **One thing made of lines.** A line must build the object. It is never added to a surface as decoration. Everything around that object stays quiet, and land gets its shape from light.
+4. **Colour is a place.** Cyan, blush, coral and pearl fill whole scenes. Dark blue is for shade, text and fine edges. It is never the ground of a page or a sky.
+5. **Coral can fill a scene, but only one coral thing can be pressed.** In a product, coral marks the one action. When it is settled, coral becomes pearl.
+6. **Light comes from inside.** Pearl has no mirror and no hard white dots. Milk, sea green, rose, apricot and steel sit in layers without edges, inside a warm rim.
+7. **The machine is slow. The hand is quick.** Response starts at once. Consequence arrives in its own time. Rings in the sand appear only where a person walks.
+
+Film grain is part of every picture. It is not used in product UI.
 
 ## Six primitives, six verbs
 
@@ -48,7 +52,7 @@ Light persists and darkness never smears. A moving highlight leaves a short phos
 
 Tokens are in `tokens.json`. Names are roles before they are hexes. The film grade is inverted for each colour, so a hex named in the source is the hex on the screen.
 
-The proportion is set by the hour and not by a fixed law. The approved starting point is 60% blue, 25% warm neutral, 10% dark and 5% coral. The film measures 38% blue, 57% warm and neutral, 4% dark and 1% coral. The open sea, the Pool and the Atelier lead with blue. The Observatory, the Cathedral and the Waiting Room lead with pearl. Use the starting point for product surfaces and let a single image move away from it.
+The proportion is set by the hour and not by a fixed law. The film measures 38% blue, 60% warm and neutral, 0% dark and 2% coral. Almost all of the blue is mid blue or cyan.
 
 ## What crosses into product, and what does not
 
