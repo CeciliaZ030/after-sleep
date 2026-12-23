@@ -3,6 +3,7 @@ import {Reflector} from 'three/addons/objects/Reflector.js'
 import {time,U,dome,bake,hourAt,underOther,HOURS,COMMON,TONES,LIFT,GAIN} from './sky.js'
 import {build,door,threads,strand,ring,pearl,beads,boxes,nacre,porcelain,chrome,coral,paint} from './places.js'
 import {buildAtelier,formNames} from './atelier.js'
+import {buildLives} from './life/index.js'
 const $=s=>document.getElementById(s), pi=Math.PI, tau=2*pi, V=T.Vector3, R=108, arc=pi/4
 const names=['The Terminal','The Archive','The Observatory','The Garden','The Exchange','The Pool','The Cathedral','The Waiting Room']
 const verbs=['Wake the signal','Catch a frame','Align the orbit','Tune the light','Receive a pulse','Touch the reflection','Pluck the thread','Delay the dawn']
@@ -22,7 +23,7 @@ const halo=canvasTex(128,128,c=>{let g=c.createRadialGradient(64,64,0,64,64,64);
 function glow(p,x,y,z,s,color=0xe87868,opacity=.55){
  let o=new T.Sprite(new T.SpriteMaterial({map:halo,color,opacity,blending:T.AdditiveBlending,transparent:true,depthWrite:false}));o.scale.setScalar(s);o.position.set(x,y,z);p.add(o);return o}
 const player=new V()
-const rooms=[],beacons=[]
+const rooms=[],beacons=[],parts=[]
 
 function label(p,txt,x,y,z,width,rot=0){
  let tex=canvasTex(1024,128,(c,w,h)=>{c.clearRect(0,0,w,h);c.fillStyle='#fff4e5';c.font='400 58px Data,monospace';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,w/2,h/2,990)})
@@ -153,7 +154,7 @@ function activate(){
 
 for(let i=0;i<8;i++){
  let p=new T.Group();scene.add(p);rooms.push(p);let [x,z]=xyz(i,0,0);p.position.set(x,0,z);p.rotation.y=-i*arc;p.updateMatrixWorld()
- build[i](p,motions,{player})
+ parts[i]=build[i](p,motions,{player})
  // One coral point per place. It is where the hand goes.
  let q=new T.Group();p.add(q);q.position.set(...pos[i]);beacons.push(q)
  pearl(q,0,0,0,.15,coral);{const l=[];strand(l,ring(0,0,0,.37),60,.012,{tone:1});threads(q,l)}glow(q,0,0,0,1.5,0xe87868,.55)
@@ -172,6 +173,9 @@ for(let i=0;i<8;i++){
  threads(p,l);beads(p,b.length,j=>b[j])
  }
 }
+// One thing at a time may carry the body. It returns the eye, and the frame the eye stands in.
+let carrier=null,offer=null
+const life=buildLives({rooms,scene,parts,player,touch:p=>touch(p),say:(s,ms)=>toast(s,ms),sound:{note:(...a)=>note(...a)},carry:c=>{carrier=c;jump=velocity=0}})
 let lastVoice=-1
 function sing(){
  canticle.visible=tuned.every(Boolean)
@@ -364,7 +368,7 @@ function station(i){
 }
 function resetKeys(){keys={};stick=[0,0];$('knob').style.transform='';drag=null}
 function warp(i){
- part();near=-1;studio=false;passage=-1;balcony=false;lift=false;jump=0;velocity=0;swim=false;sideQuest=false;prompt=false;
+ carrier=null;part();near=-1;studio=false;passage=-1;balcony=false;lift=false;jump=0;velocity=0;swim=false;sideQuest=false;prompt=false;
  const [x,z]=xyz(i,0,8.55);player.set(x,2.24,z);yaw=-i*arc;pitch=pitches[i];resetKeys();station(i);jumpHour=true;$('toast').hidden=true;clearTimeout(timer)
 }
 function advance(){
@@ -382,6 +386,7 @@ function advance(){
  if(current===7&&found.every(Boolean)){
  finished=true;home=true;touch(beacons[7].getWorldPosition(new V()));unlock();resetKeys();$('end').showModal();let t=0;notes.forEach((n,j)=>{note(n,t);note(j<4?196:146.83,t,.095);t+=[.48,.48,.72,.9,.48,.48,.78,1][j]});return
  }
+ if(offer){offer.act();return}
  touch(beacons[current].getWorldPosition(new V()));found[current]=true;note(notes[current]);refresh();toast(words[current]+(found.every(Boolean)?'   ✦   Play the lullaby at Gate 08.':''))
 }
 $('end').addEventListener('cancel',()=>{finished=false})
@@ -390,7 +395,7 @@ function closeMap(){$('atlas').close();resetKeys()}
 function map(){if(finished||direct)return;document.body.classList.remove('hide');if($('atlas').open){closeMap();return}resetKeys();unlock();chart();$('atlas').showModal()}
 $('map').onclick=map;$('close').onclick=closeMap;$('act').onclick=advance
 $('home').onclick=()=>{closeMap();studio?atelier():warp(current)}
-$('again').onclick=()=>{finished=home=false;$('end').close();if(ctx){master.gain.value=0;ctx.close();voices=[];ctx=master=null}tuned.fill(false);found.fill(false);keeps.fill(false);atelier()}
+$('again').onclick=()=>{finished=home=false;$('end').close();if(ctx){master.gain.value=0;ctx.close();voices=[];ctx=master=null}tuned.fill(false);found.fill(false);keeps.fill(false);life.reset();atelier()}
 $('stay').onclick=()=>{finished=false;$('end').close()}
 $('sound').onclick=()=>{muted=!muted;if(master)master.gain.value=muted?0:.37;$('sound').textContent=muted?'Sound off':'Sound on';if(!muted){audio();note(392,0,.12)}}
 $('lock').onclick=()=>{closeMap();if(locked)unlock();else try{$('view').requestPointerLock()?.catch(()=>toast('Drag the view to look around.'))}catch{toast('Drag the view to look around.')}}
@@ -430,6 +435,7 @@ function valid(x,z){
  if(hypot(x,z)>146||hypot(x,z)<3.36)return false
  return true
 }
+function open(x,z){if(!valid(x,z))return false;if(hypot(x,z)<32||balcony)return true;const i=nearest(x,z),[a,b]=local(i,x,z);return !life.wall(i,a,b,player.y-2.24)}
 const keeps=Array(8).fill(false)
 let home=false,balcony=false,lift=false,jump=0,velocity=0,sideQuest=false,swim=false,passage=-1
 function hop(){if(direct)return;if(jump<.001&&!swim){velocity=6.3;jump=.012}}
@@ -467,13 +473,14 @@ function coastUpdate(i,x,z,dt){
  if(i===7&&z<7&&z>-37&&abs(x-5*sin(max(0,(6-z)/2.34-12)*.12))<3.52)y=max(y,max(0,Math.round((6-z)/2.34)-12)*.58)
  if(i===5&&z<0&&z>-31&&abs(abs(x)-(5.8+2.2*sin(-z*.21/1.06)))<1.85)y=max(y,(-z/1.06-7)*.42+.14)
  else if(i===5&&abs(x)<16&&z>-29&&z<8)y=.04
+ const feet=player.y-2.24;y=max(y,life.ground(i,x,z,feet))
  passage=i===7&&z< -31&&z> -37&&abs(x-3.3)<3.1?0:hypot(x-(i%2?20:-20),z+.48)<2.46?(i+1)%8:-1
  lift=r<6
  if(balcony)y=19.14
  swim=y<SEA-1.18
  velocity-=17.8*dt;jump=max(0,jump+velocity*dt);if(!jump)velocity=0
  let floatY=SEA+1.04+.152*sin(clock*1.83+player.x*.41+player.z*.22)
- player.y+=(max(2.24+y,floatY)-player.y)*(1-Math.exp(-dt*13))
+ if(!carrier)player.y+=(max(2.24+y,floatY)-player.y)*(1-Math.exp(-dt*13))
  cam.position.copy(player);cam.position.y+=jump
  water.visible=i===5&&Math.abs(z)<42
  let side=secrets[i]
@@ -488,7 +495,7 @@ function coastUpdate(i,x,z,dt){
  hand.set(player.x,player.y-2.24+jump+.35,player.z)
  if(!jump&&!swim&&stepLast.distanceTo(hand)>1.5){const q=hand.clone().sub(stepLast);q.y=0;q.setLength(q.length()<4?2.6:0).add(hand);stepLast.copy(hand);steps6[stepAt++%6].set(q.x,underfoot(q.x,q.z)+.03,q.z,clock)}
  hourAt(player.x,player.z,jumpHour?null:dt,agreed(),pick);
- motions.forEach(f=>f(clock,jumpHour?null:dt));jumpHour=false;score(dt)
+ motions.forEach(f=>f(clock,jumpHour?null:dt));life.tick(clock,jumpHour?null:dt,i,player.y-2.24+jump);jumpHour=false;score(dt)
 }
 
 const down=k=>keys[k]?1:0
@@ -496,22 +503,29 @@ function update(dt){
  turn((down('ArrowRight')-down('ArrowLeft'))*dt*550,(down('ArrowDown')-down('ArrowUp'))*dt*406)
  const side=down('KeyD')-down('KeyA')+stick[0],fwd=down('KeyW')-down('KeyS')+stick[1],len=Math.hypot(side,fwd),s=dt*(swim?.66:1)*((keys.ShiftLeft||keys.ShiftRight)?11:5.65)/Math.max(1,len)
  const dx=s*(side*Math.cos(yaw)-fwd*Math.sin(yaw)),dz=s*(-fwd*Math.cos(yaw)-side*Math.sin(yaw))
- let n=Math.ceil(Math.hypot(dx,dz)/.095)
+ const ride=carrier&&carrier.move(dt,{side,fwd,run:!!(keys.ShiftLeft||keys.ShiftRight),yaw,pitch,jump:!!keys.Space})
+ if(carrier&&!ride)carrier=null
+ if(ride)player.copy(ride.eye)
+ let n=ride?0:Math.ceil(Math.hypot(dx,dz)/.095)
  for(let j=0;j<n;j++){
- if(valid(player.x+dx/n,player.z))player.x+=dx/n
- if(valid(player.x,player.z+dz/n))player.z+=dz/n
+ if(open(player.x+dx/n,player.z))player.x+=dx/n
+ if(open(player.x,player.z+dz/n))player.z+=dz/n
  }
  if(len>.1)steps+=s*2.6
  const i=hypot(player.x,player.z)<32?current:nearest(player.x,player.z);if(i!==zone)station(i)
  const [x,z]=local(i,player.x,player.z),[u,v,w]=pos[i]
  coastUpdate(i,x,z,dt);
-cam.position.y+=len*.025*Math.sin(steps)
+if(!ride)cam.position.y+=len*.025*Math.sin(steps)
  cam.rotation.set(pitch,yaw,0,'YXZ')
+ if(ride?.frame)cam.quaternion.premultiply(ride.frame)
+ if(ride?.hand)hand.copy(ride.hand)
  dome.position.copy(cam.position)
  beacons.forEach((o,k)=>{o.position.y=pos[k][1]+Math.sin(clock*1.68)*.104;o.lookAt(cam.position);o.scale.setScalar(found[k]?.46:1)})
- prompt=near>=0||passage>=0||lift||sideQuest||Math.hypot(x-u,z-w)<[3.8,3.6,2.82,3.24,3.09,3.06,3.47,3.04][i]
+ const note8=Math.hypot(x-u,z-w)<[3.8,3.6,2.82,3.24,3.09,3.06,3.47,3.04][i]&&!carrier
+ offer=near>=0||passage>=0||lift||sideQuest||note8||carrier||hypot(player.x,player.z)<32?null:life.prompt(i,x,player.y-2.24,z)
+ prompt=!carrier&&(near>=0||passage>=0||lift||sideQuest||note8||!!offer)
  $('act').hidden=!prompt
- if(prompt)$('verb').textContent=near>=0?(tuned[near]?'Release ':'Tune ')+formNames[near]:passage>=0?'Cross to '+names[passage]:lift?(balcony?'Descend':'Ascend'):sideQuest?(keeps[i]?'Recall keepsake':'Take keepsake'):i===7&&found.every(Boolean)?'Play the lullaby':found[i]?'Replay note':verbs[i]
+ if(prompt)$('verb').textContent=near>=0?(tuned[near]?'Release ':'Tune ')+formNames[near]:passage>=0?'Cross to '+names[passage]:lift?(balcony?'Descend':'Ascend'):sideQuest?(keeps[i]?'Recall keepsake':'Take keepsake'):offer?offer.verb:i===7&&found.every(Boolean)?'Play the lullaby':found[i]?'Replay note':verbs[i]
  const goal=found.every(Boolean)?7:found[i]?Array.from({length:8},(_,j)=>(j+i+1)%8).find(k=>!found[k]):i
  const [gx,gz]=xyz(goal,pos[goal][0],pos[goal][2]),a=Math.atan2(gx-player.x,player.z-gz)+yaw
  $('bearing').style.transform='rotate('+a+'rad)'
@@ -581,7 +595,7 @@ function viewFrom(pos,y,p,dt=null){
  water.visible=rooms[5].visible&&pos.distanceTo(rooms[5].position)<54
  beacons.forEach(o=>o.visible=false);secrets.forEach(o=>o.visible=false)
  hourAt(pos.x,pos.z,jumpHour?null:dt,+(canticle.visible&&pos.y>18||home),pick)
- motions.forEach(f=>f(clock,jumpHour?null:dt));jumpHour=false
+ motions.forEach(f=>f(clock,jumpHour?null:dt));life.tick(clock,jumpHour?null:dt,-1,-99);jumpHour=false
 }
 function fly(dt){
  if(preview){preview.elapsed+=dt;loopFrame(preview,preview.elapsed/preview.sec%1);return}
